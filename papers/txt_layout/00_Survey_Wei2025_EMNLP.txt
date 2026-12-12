@@ -1,0 +1,1448 @@
+                A Survey of Link Prediction in N-ary Knowledge Graphs
+                      Jiyao Wei1,2 , Saiping Guan1,2∗, Da Li1,2 , Zhongni Hou3 ,
+          Miao Su , Yucan Guo1,2 , Xiaolong Jin1,2∗ , Jiafeng Guo1,2 , Xueqi Cheng1,2
+                        1,2
+    1
+      School of Computer Science and Technology, University of Chinese Academy of Sciences;
+              2
+                State Key Laboratory of AI Safety, Institute of Computing Technology,
+                             Chinese Academy of Sciences; 3 Meituan.
+                    {weijiyao20z, guansaiping, jinxiaolong}@ict.ac.cn
+
+
+                         Abstract                                 N-ary facts are prevalent in real-world scenar-
+                                                               ios (Fatemi et al., 2021). Statistically, in Free-
+     N-ary Knowledge Graphs (NKGs) are a spe-                  base, over a third of entities are involved in n-ary
+     cialized type of knowledge graph designed to              facts (Wen et al., 2016), and more than 61% facts
+     efficiently represent complex real-world facts.           are n-ary facts (Fatemi et al., 2021). Like tradi-
+     Unlike traditional knowledge graphs, where a
+                                                               tional KGs, NKGs are inevitably incomplete, due
+     fact typically involves two entities, NKGs can
+     capture n-ary facts containing more than two
+                                                               to the complex process of their construction (Li
+     entities. Link prediction in NKGs aims to pre-            et al., 2024d). The incompletion of NKGs hin-
+     dict missing elements within these n-ary facts,           ders the performance of downstream applications,
+     which is essential for completing NKGs and                including information retrieval (Zhao et al., 2020)
+     improving the performance of downstream ap-               and recommendation systems (Liang et al., 2023).
+     plications. This task has recently gained sig-            To address this, link prediction in NKGs is pro-
+     nificant attention. In this paper, we present the         posed to predict missing elements in facts therein,
+     first comprehensive survey of link prediction
+                                                               helping populate and enrich NKGs (Wen et al.,
+     in NKGs, providing an overview of the field,
+     systematically categorizing existing methods,             2016).
+     and analyzing their performance and applica-                 Traditional link prediction methods for KGs en-
+     tion scenarios. We also outline promising di-             code facts as triples. To handle n-ary facts, they de-
+     rections for future research.                             compose each n-ary fact into multiple triples, such
+                                                               as introducing Compound Value Type (CVT) enti-
+1     Introduction                                             ties in Freebase (Bollacker et al., 2008). However,
+                                                               this decomposition complicates inference, leads to
+Since Google introduced Knowledge Graph (KG)                   structural information loss, increases model param-
+to enhance its search services, KGs have attracted             eters, and risks incorrect reasoning (Wen et al.,
+growing attention from both academia and indus-                2016). More details on the disadvantages of the
+try (Lehmann et al., 2015). A traditional KG stores            decomposition are shown in Appendix A.
+numerous facts, typically represented in the form
+                                                                  As shown in Figure 1, recent efforts have in-
+of triples (h, r, t), indicating a specific relation r
+                                                               creasingly focused on directly modeling n-ary
+between a head entity h and a tail entity t, such as
+                                                               facts without decomposition. Methods for link pre-
+(Biden, the P resident of , the U SA).
+                                                               diction in NKGs fall into three categories: spa-
+   However, many real-world facts involve more                 tial mapping-based (Wen et al., 2016), tensor
+than two entities, requiring a more expressive rep-            decomposition-based, and neural network-based
+resentation. N-ary Knowledge Graphs (NKGs)                     approaches (Guan et al., 2019). These methods ad-
+address this need by enabling the representation               dress both general scenarios (Wen et al., 2016) and
+of complex facts involving multiple entities, com-             specialized scenarios, including temporal (Hou
+monly referred to as n-ary facts. For instance,                et al., 2023), few-shot (Zhang et al., 2022b), and
+the fact “Einstein studied physics at the Univer-              inductive settings (Ali et al., 2021).
+sity of Zurich and received his PhD” can be rep-
+                                                                  Although there exist numerous surveys on link
+resented as {person : Einstein, institution :
+                                                               prediction in KGs, covering general (Wang et al.,
+U ni. Zurich, major : P hysics, degree : P hD}
+                                                               2017; Guan et al., 2022), temporal (Cai et al., 2023;
+in NKGs.
+                                                               Wang et al., 2023c), multi-modal KGs (Zhu et al.,
+     ∗
+         Corresponding Authors.                                2022; Peng et al., 2023), and sparse KGs (Chen
+                                                          28545
+         Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, pages 28545–28567
+                              November 4-9, 2025 ©2025 Association for Computational Linguistics
+                                                              Definition 2. NKG: a set of facts, each of which
+                                                              may contain more than two entities, which is also
+                                                              referred to as an n-ary fact.
+                                                                 For example, in an NKG, the n-ary fact “Ein-
+                                                              stein studied physics at the University of Zurich
+                                                              and received his PhD.” contains four entities, in-
+                                                              cluding Einstein, the University of Zurich, Physics,
+                                                              and PhD. Therefore, it is called a 4-ary fact.
+Figure 1: Number of articles published each year (2016-) on
+link prediction in NKGs.                                      Definition 3. Link prediction in NKGs: predict
+                                                              missing elements in facts in NKGs based on the ex-
+                                                              isting facts.
+et al., 2023c), none specifically focus on NKGs.
+                                                                For example, predict the missing entity the Uni-
+More statistics of existing surveys are shown in
+                                                              versity of Zurich in the n-ary fact “Einstein studied
+Appendix B. Despite the rapid development of
+                                                              physics at ? and received his PhD”.
+link prediction methods for NKGs, with nearly 50
+methods proposed, existing surveys only briefly               2.2 The formalizations of N-ary Facts
+mention it, lacking a comprehensive and in-depth
+                                                              Typical n-ary fact formalizations include hyper-
+analysis. A dedicated survey on link prediction
+                                                              edge, role-value pair, and hyper-relation formaliza-
+in NKGs is crucial for understanding the progress,
+                                                              tions, as illustrated in Figure 2.
+challenges, and future directions of this field. This
+paper aims to fill this gap by providing a detailed           2.2.1 Hyperedge Formalization
+and timely survey on link prediction in NKGs, fa-
+                                                              A hyperedge connects all entities in an n-ary
+cilitating further research in this area.
+                                                              fact (Wen et al., 2016), e.g., (H, e1 , ..., en ), where
+   The rest of this paper is organized as follows:            e∗ is the *-th entity and hyperedge H indicates the
+Section 2 introduces the related definitions of link          role of each entity in the fact. For example, the
+prediction in NKGs and categorizes existing meth-             facts in Figure 2 can be represented as follows:
+ods. Section 3 analyzes existing methods. Sec-                   Fact 1:       (educated_with_degree_major,
+tion 4 reports their performance on benchmarks.               Einstein, U ni. Zurich, P hD, P hysics).
+Section 5 highlights representative applications.                Fact 2:            (awarded_with_time_place,
+Finally, Section 6 suggests future research direc-            Einstein, N obel P rize in P hysics, 1921,
+tions. Compilation and details of papers used for             Switzerland ).
+the survey can be found via our repository1 .
+                                                                 Note that under the hyperedge formalization, the
+                                                              entities in the formalized fact are ordered with a
+2       Preliminary                                           fixed number of entities. Each position in the hy-
+In this section, we introduce the related definitions         peredge represents a fixed role. The hyperedge
+of link prediction in NKGs, the formalizations of             formalization directly builds connections between
+n-ary facts, the classifications of existing methods          multiple entities in an n-ary fact. When dealing
+for link prediction in NKGs, and the applicability            with binary facts, this formalization is simplified
+of link prediction in KGs and NKGs.                           to the triple formalization in traditional KGs.
+
+                                                              2.2.2 Role-value Pair Formalization
+2.1 Definition
+                                                              An n-ary fact is formulated as multiple role-value
+Definition 1. KG: a set of facts, each of which is            pairs (Guan et al., 2019), such as {ri : vi }ni=1 ,
+represented as a triple (h, r, t), where h and t de-          where value vi is an entity and plays the role ri
+note its head entity and tail entity, respectively, and       in the fact; n is the total number of entities within
+r denotes the relation between them.                          the fact. For example, the two facts about Einstein
+  For example, in a KG, the fact “Biden is the pres-          introduced above can be represented as follows:
+ident of the USA” is represented as (Biden, the                  Fact 1: {person : Einstein,
+P resident of , the U SA).                                                institution : U ni. Zurich,
+                                                                          degree : P hD,
+    1
+        https://github.com/JiyaoWei/LP_NKGs                               major : P hysics}.
+                                                         28546
+                                                                 and neural network-based. Spatial mapping-based
+                                                                 methods project entities into semantic space (e.g.,
+                                                                 Euclidean, hyperbolic, or complex) and then as-
+                                                                 sess fact plausibility via entity positions. Tensor
+                                                                 decomposition-based methods model n-ary facts
+                                                                 as higher-order tensors, indicating fact validity.
+                                                                 Neural network-based methods use Fully Con-
+                                                                 nected Network (FCN), Convolutional Neural Net-
+Figure 2: Examples of different formalizations of n-ary facts.   work (CNN), Transformer, or Graph Neural Net-
+                                                                 work (GNN) to encode element associations in n-
+                                                                 ary facts.
+   Fact 2: {winner : Einstein,
+                                                                    Most of the above methods are designed for the
+           award : N obel P rize in P hysics,
+                                                                 general scenario, while some GNN-based meth-
+           place : Switzerland,
+                                                                 ods address special scenarios, such as the tempo-
+           time : 1921}.
+                                                                 ral, few-shot, and inductive settings. In addition,
+   Note that in the role-value pair formalization,
+                                                                 different methods use different formalizations of
+the role-value pairs within a fact are unordered and
+                                                                 n-ary facts. The correspondence between fact for-
+may involve an arbitrary number of entities. This
+                                                                 malizations and methods is shown in Appendix D.
+representation offers flexibility in specifying the
+roles of entities in n-ary facts. However, it fails to           2.4 Applicability of NKGs and Their Link
+account for the varying importance or prominence                     Prediction
+of different entities within the same fact.
+                                                                 This subsection discusses the scenarios where
+2.2.3    Hyper-relational Formalization                          NKGs are particularly beneficial and highlights the
+An n-ary fact is formulated as a primary triple cou-             fundamental differences between link prediction in
+pled with a set of qualifier role-value pairs (Rosso             NKGs and traditional KGs.
+et al., 2020; Guan et al., 2020), i.e., ((h, r, t), {ri :        2.4.1 When to Use NKGs: Suitable Scenarios
+vi }n−2
+     i=1 ), where h and t are the head entity and tail                 and Motivations
+entity of the fact and r denotes the relation between
+                                                                 NKGs extend traditional KGs by effectively rep-
+them; role-value pairs {ri : vi }n−2  i=1 qualify the            resenting facts that involve three or more enti-
+triple (h, r, t). For example, the two facts about
+                                                                 ties. Their use is particularly advantageous in
+Einstein introduced above can be represented as
+                                                                 the following scenarios: (1) Multi-party partici-
+follows:
+                                                                 pation: a fact involves multiple semantically re-
+    Fact 1: ((Einstein, educated, U ni. Zurich),
+                                                                 lated entities; (2) Semantic coupling: entities in
+             −|{major : P hysics,
+                                                                 facts form an inseparable semantic unit that cannot
+             −|degree : P hD}).
+                                                                 be split into multiple triples without loss of mean-
+    Fact 2: ((Einstein, won, N obel P rize in                    ing; (3) Context-dependent facts: facts are context-
+P hysics),                                                       dependent, requiring time, location, or other con-
+             −|{time : 1921,                                     ditions to be fully understood. Assessing these as-
+             −|place : Switzerland}).                            pects can help determine whether NKGs provide
+    Note that when there is no clear subject (i.e.,              advantages over traditional KGs for more accu-
+head entity) or object (i.e., tail entity) in the facts,         rate downstream reasoning. Further details are pro-
+it is not appropriate to use the hyper-relational for-           vided in Appendix C.
+malization. Additionally, no matter which formal-
+ization is used, link prediction in NKGs aims to                 2.4.2 Link Prediction in NKGs vs.
+predict missing elements in facts.                                     Traditional KGs: Key Differences
+                                                                 While traditional KGs and NKGs share basic com-
+2.3 Classification of Methods for Link                           ponents (entities, relations, facts) and adopt similar
+    Prediction in NKGs                                           techniques (e.g., spatial mapping, tensor decompo-
+From a technical perspective, link prediction meth-              sition, neural network methods), key differences
+ods for NKGs fall into three main categories: spa-               in fact structure and task definition necessitate tai-
+tial mapping-based, tensor decomposition-based,                  lored modeling strategies for NKGs.
+                                                            28547
+                                         Euclidean Space-
+                                         based Methods            m-TransH (Wen et al., 2016), RAE (Zhang et al., 2018), and RETA (Rosso et al., 2021)
+                                         (§3.1.1)
+
+                                         Hyperbolic Space-
+                      Spatial Mapping-
+                                         based Methods            HYPER2 (Yan et al., 2022a), PolygonE (Yan et al., 2022b), and WPolygonE+ (Yan et al., 2022c)
+                      based (§3.1)
+                                         (§3.1.2)
+
+                                         Complex Space-
+                                         based Methods            ShrinkE (Xiong et al., 2023) and HYPERMONO (Hu et al., 2024)
+                                         (§3.1.3)
+
+                      Tensor
+                      Decomposition-
+                                          HSimplE (Fatemi et al., 2021), HypE (Fatemi et al., 2021), GETD (Liu et al., 2020), and S2S (Di et al., 2021)
+ Link Prediction in   based Methods
+ NKGs                 (§3.2)
+
+                                         FCN-based Meth-
+                                                                  NaLP (Guan et al., 2019), t-NaLP (Guan et al., 2021), and Neulnfer (Guan et al., 2020)
+                                         ods (§3.3.1)
+
+                                         CNN-based Meth-          HINGE (Rosso et al., 2020), s-HINGE (Lu et al., 2023b), RAM (Liu et al., 2021), EnhancE (Wang
+                                         ods (§3.3.2)             et al., 2023a), HyconvE (Wang et al., 2023b), HyCubE (Li et al., 2024e), and HJE (Li et al., 2024d)
+
+                      Neural Network-    Transformer-based        GRAN (Wang et al., 2021b), HyTransformer (Yu and Yang, 2021), HyNT (Chung et al., 2023), NY-
+                      based (§3.3)       Methods (§3.3.3)         LON (Yu et al., 2024), and HIST (Li et al., 2024a)
+
+                                                                                          StarE (Galkin et al., 2020), HAHE (Luo et al., 2023b), HyperFormer (Hu
+                                                                General Scenario          et al., 2023), QUAD (Shomer et al., 2022), MSeaKG (Di and Chen, 2023),
+                                                                (§3.3.4)                  DHGE (Luo et al., 2023a), HyperMLN (Chen et al., 2022), and HELIOS (Lu
+                                                                                          et al., 2023a)
+                                         GNN-based Meth-
+                                         ods
+                                                                                          QBLP (Inductive) (Ali et al., 2021), HANCL (Few-shot) (Zhang et al., 2022b),
+                                                                Special Scenario          MetaRH (Few-shot) (Wei et al., 2024), NE-NET (Temporal) (Hou et al., 2023),
+                                                                (§3.4)                    HypeTKG (Temporal) (Ding et al., 2023), and MetaNIR (Inductive) (Wei
+                                                                                          et al., 2025)
+
+
+                 Figure 3: Classification of Methods for Link Prediction in NKGs. “()” marks specific special settings.
+
+
+   Modeling Structure: Traditional KG mod-                                         They can be further divided into three types based
+els handle simple triples (h, r, t), whereas NKGs                                  on the embedding space: Euclidean, hyperbolic,
+must represent complex n-ary facts, such as hyper-                                 and complex space-based methods.
+relational facts involving main triples and multi-                                    Euclidean Space-based Methods.                  m-
+ple qualifier role-value pairs, demanding higher ex-                               TransH (Wen et al., 2016) projects entities in
+pressive power.                                                                    a fact onto a hyperplane according to their corre-
+   Prediction Tasks: Traditional methods focus                                     sponding roles, and then evaluates the fact with
+on completing missing elements in triples (e.g.,                                   spatial positions of the entities. However, its
+(h, r, ?)), while link prediction in NKGs often in-                                complexity grows with the number of missing
+volves multiple missing roles, values, or entities,                                entities in the n-ary fact. RAE (Zhang et al.,
+requiring more flexible and robust reasoning.                                      2018) reduces this complexity by assuming high
+   These distinctions drive specific adaptations in                                similarity among entities within a fact and only
+NKG methods. See Appendix E for a detailed com-                                    calculating entities with high similarity.
+parison.                                                                              Hyperbolic Space-based Methods. The num-
+                                                                                   ber of related entities grows exponentially along
+3     Methods for Link Prediction in NKGs                                          the NKG hierarchy, which aligns with the superlin-
+This section begins with introducing link predic-                                  ear growth in hyperbolic space. To capture such hi-
+tion approaches for NKGs in general scenarios, af-                                 erarchical structures, HYPER2 (Yan et al., 2022a)
+ter which it examines methods tailored to specific                                 and PolygonE (Yan et al., 2022b) embed entities
+scenarios such as temporal, inductive, and few-                                    in hyperbolic space. HYPER2 projects entities to
+shot settings. For the methods in general scenar-                                  the tangent space to integrate qualifier values, then
+ios, we introduce each category of methods one by                                  maps them back for scoring. PolygonE treats n-ary
+one, first introducing their general ideas and then                                facts as gyro-polygons and evaluates entity com-
+delving into specific methods.                                                     patibility via vertex-gyrocentroid distances, pre-
+                                                                                   serving both structure and semantics. To address
+3.1      Spatial Mapping-based Methods                                             the assumption of equal entity importance, WPoly-
+These methods map entities into a shared embed-                                    gonE+ (Yan et al., 2022c) introduces learned entity
+ding space, enforcing geometric constraints to en-                                 weights and enhances fact representation by link-
+sure meaningful spatial relationships among them.                                  ing gyro-midpoints and centroids.
+                                                                          28548
+   Complex Space-based Methods. These meth-                 3.3.1 FCN-based Methods
+ods effectively capture inference patterns in com-          NaLP (Guan et al., 2019) models n-ary facts as
+plex space, particularly monotonicity: if two role-         sets of role-value pairs, using FCNs to extract and
+value pairs qi and qj satisfy qi implies qj , then forat-   aggregate features for truth value prediction, but
+taching either to a fact should yield the same truth        treats all pairs equally. To address this, NeuIn-
+value. ShrinkE (Xiong et al., 2023) models a pri-           fer (Guan et al., 2020) decomposes a fact into a pri-
+mary triple as a spatial-functional transformation          mary triple and qualifiers, scoring both the triple
+specific to its relation, mapping the head entity to        and its compatibility with qualifiers via FCNs. t-
+a query box in complex space that contains poten-           NaLP (Guan et al., 2021) further enhances NaLP
+tial answer entities. Each qualifier constrains this        by incorporating entity types and improved nega-
+box by shrinking it, ensuring that the contracted           tive sampling.
+box remains inside the original—providing a geo-
+metric view of monotonicity through box contain-            3.3.2 CNN-based Methods
+ment. HYPERMONO (Hu et al., 2024) first aggre-              HINGE extends NeuInfer by modeling n-ary facts
+gates neighbor information to enhance entity repre-         as a primary triple with role-value pairs, using
+sentation, and then to achieve qualifier monotonic-         CNNs and min-pooling for feature aggregation and
+ity HYPERMONO adopts cone embedding. Each                   an FCN for scoring. s-HINGE (Lu et al., 2023b)
+time a qualifier is added, the angle of the cone is         further incorporates entity type information to en-
+reduced, thereby reducing the answer set.                   hance performance, similar to t-NaLP. RAM (Liu
+                                                            et al., 2021) introduces a latent space to model role
+3.2 Tensor Decomposition-based Methods                      semantics, where role embeddings are generated
+Such methods represent the set of facts in an NKG           via linear combinations of basis vectors, and role-
+as a high-order tensor, where each tensor entry             specific pattern matrices evaluate entity-role com-
+indicates the truth value of a particular fact. By          patibility using a multilinear scoring function.
+reconstructing, decomposing, and optimizing this               To better exploit entity context, EnhancE (Wang
+tensor, the model uncovers latent pattern features          et al., 2023a) enriches entity representations with
+among the elements of n-ary facts, thereby enhanc-          position and neighbor information, and integrates
+ing link prediction accuracy. HSimplE (Fatemi               semantics into relation embeddings. To leverage
+et al., 2021) shifts entity embeddings by posi-             CNNs’ representational power, HyconvE (Wang
+tion and combines them with hyperedge embed-                et al., 2023b) uses 3D convolution with role-
+dings for scoring. HypE (Fatemi et al., 2021) en-           aware and position-aware filters to capture intri-
+hances this by using convolutional filters to gener-        cate intra-fact interactions. HJE (Li et al., 2024d)
+ate position-specific embeddings.                           enhances HyconvE with learnable position embed-
+   GETD (Liu et al., 2020) generalizes Tucker de-           dings, while HyCubE (Li et al., 2024e) improves
+composition by reshaping it into a higher-order ten-        efficiency by introducing 3D circular convolutions
+sor and applying tensor ring decomposition (Wang            and a masked stacking strategy.
+et al., 2018) to reduce parameters. However,
+GETD cannot handle multiple facts of different              3.3.3 Transformer-based Methods
+number of entities at the same time, which eas-             HyTransformer (Yu and Yang, 2021) utilizes a
+ily leads to data sparsity problems. S2S (Di et al.,        Transformer (Vaswani et al., 2017) with a regular-
+2021) addresses this issue by partitioning embed-           ization layer to encode n-ary facts. It initializes
+dings to enable parameter sharing across facts of           position embeddings to represent type information
+varying sizes, thereby improving efficiency.                of elements within n-ary facts, but does not ex-
+                                                            plicitly model the relationship type between two
+3.3 Neural Network-based Methods                            elements in an n-ary fact. GRAN (Wang et al.,
+These methods leverage neural networks to en-               2021b) addresses this by representing each n-ary
+code NKGs and perform link prediction with                  fact as a heterogeneous graph and introducing mul-
+learned element representations. They can be                tiple edge types to encode relationship types be-
+categorized into four types: FCN-based, CNN-                tween elements. It processes these heterogeneous
+based, Transformer-based, and GNN-based meth-               graphs using multiple fully connected attention lay-
+ods. Each type employs a corresponding neural               ers with edge-aware biases, improving the perfor-
+network architecture to encode n-ary facts.                 mance of the model.
+                                                       28549
+   The above methods can only handle discrete           ing Methods further enrich the semantic represen-
+entities, however, real-world NKGs often contain        tations of entities. DHKG (Luo et al., 2023a) uses a
+numeric entities. For example, a number-related         dual-view encoder to model instance and ontology
+qualifier role-value pair (starting time, 1911) is      views, while HELIOS (Lu et al., 2023a) enhances
+associated with a triple (J.R.R., educated at, Ox-      type representation using GATs and self-attention.
+ford University). Recognizing the importance of         HyperCL (Lu et al., 2024) further introduces hier-
+numeric values, HyNT (Chung et al., 2023) en-           archical ontologies and concept-aware contrastive
+codes numeric literals within both primary triples      learning to balance fact and schema influences,
+and qualifier role-value pairs with a context trans-    achieving improved prediction performance.
+former and a prediction transformer.                       Schema Modeling Methods can be seen as an ex-
+   Different from the above methods, HIST (Li           tension of Fact Modeling Methods. They not only
+et al., 2024a) integrates text information and struc-   encode the elements within a fact but also consider
+tural information in NKG to enhance the represen-       schema information (e.g., type hierarchies and
+tation of elements in NKGs. This method uses            ontologies), providing inductive biases and con-
+GNNs to extract structural information and effec-       straints that factual modeling alone cannot capture.
+tively integrates text and structural information       They can capture fine-grained intra-fact seman-
+through structural soft prompt tuning (Chen et al.,     tics and often achieve better performance when
+2023a). Recently, NYLON (Yu et al., 2024) ex-           comprehensive ontology information is available.
+tends GRAN to handle noisy NKGs, exploring ro-          However, this comes with trade-offs: acquiring
+bust link prediction in noisy NKGs. NYLON em-           and maintaining high-quality schema data can be
+ploys a Transformer with learnable edge biases to       costly and labor-intensive. In scenarios where
+compute fact confidence and element confidence.         schema information is sparse or noisy, these meth-
+Based on these confidences, efficient selective an-     ods may be more vulnerable to errors, reducing
+notation is performed for annotation groups.            their effectiveness compared to factual modeling
+                                                        approaches that rely less on schema completeness.
+3.3.4   GNN-based Methods
+GNN-based methods for link prediction in NKGs           3.4 Methods for Link Prediction in NKGs in
+in general scenarios fall into two categories: fact         Special Scenario
+modeling and schema modeling.                           Recent advances have extended GNN-based meth-
+   Fact Modeling Methods focus on encoding the          ods to specialized settings, including temporal, in-
+elements within a fact and use GNNs to enhance          ductive, and few-shot scenarios.
+their semantic representations. StarE (Galkin et al.,
+2020) aggregates qualifier information into rela-       3.4.1 Temporal Setting
+tions to update entity embeddings, but lacks re-        N-ary facts often include temporal information, yet
+verse information flow. QUAD (Shomer et al.,            many methods either ignore it or treat time as a
+2022) improves this by enabling bidirectional ag-       generic role, blurring the distinction between re-
+gregation between primary triples and qualifier         lational and temporal semantics. Without explicit
+pairs. HAHE (Luo et al., 2023b) models both             temporal modeling, models fail to capture order-
+global hypergraph structures and local semantic         ing, duration, and the influence of historical pat-
+sequences using dual attention modules. Hyper-          terns on future facts. NE-Net (Hou et al., 2023)
+Former (Hu et al., 2023) reduces noise from multi-      addresses this by leveraging an entity-role encoder
+hop neighbors via a bidirectional interaction mech-     based on a GNN to capture precise entity evolu-
+anism and Mixture-of-Experts for parameter effi-        tion representations. HypeTKG (Ding et al., 2023)
+ciency. To address the rigidity of fixed architec-      further considers the influence of time-invariant re-
+tures, MSeaKG (Di and Chen, 2023) introduces a          lations on temporal reasoning.
+neural architecture search framework with diverse
+message functions adaptable to various NKG for-         3.4.2 Inductive Setting
+mats.                                                   In real-world scenarios, new elements often
+   Schema Modeling Methods, on the other hand,          emerge after the training phase, presenting a chal-
+not only encode these intra-fact elements but also      lenge for methods that struggle to handle unseen el-
+incorporate schema information related to entities.     ements. To handle unseen elements emerging post-
+By encoding schema information, Schema Model-           training, QBLP (Ali et al., 2021) generates embed-
+                                                   28550
+                                  Table 1: Comparison of link prediction methods for NKGs.
+
+    Types                  Introduction                           Advantages                            Drawbacks
+              They use spatial transformations               They are characterized by
+              to model relationships between              low time complexity, minimal         They have limited expressive
+                entities and roles in an n-ary              model parameters, and fast       power, cannot capture the complex
+   Spatial
+                   fact, ensuring that their             training. This efficiency allows      interactions between entities
+Mapping-based
+                embedding vectors maintain             these methods to handle extensive        and roles, and usually have
+               specific geometric constraints               datasets without significant          poor prediction results.
+                  in the embedding space.                    computational overhead.
+                                                        They possess strong expressive
+                    They represent an NKG as a
+    Tensor                                             power, enabling them to capture       They have high time complexity,
+                    high-order tensor where each
+Decomposition-                                      complex relationships and interactions    especially for n-ary facts with
+                      cell indicates the validity
+    based                                                within NKGs. This results in                   high arity.
+                       of a corresponding fact.
+                                                     relatively better model performance.
+                    They use neural networks to                                                The training process of these
+                                                           They effectively extract
+                     extract features from n-ary                                              methods usually requires a large
+   Neural                                                complex features from n-ary
+                      facts and then score them                                                  amount of data and a long
+Network-based                                              facts; they usually have
+                    to predict missing elements                                                training time; they have poor
+                                                          high prediction accuracy.
+                              in NKGs.                                                                interpretability.
+
+
+Table 2: Complexity analysis of NKG link prediction meth-          prove generalization in few-shot settings.
+ods. The space and time complexities for m-TransH, RAE,
+HypE, HINGE, and NeuInfer are sourced from Liu et al. (Liu
+et al., 2021), while those for GETD and S2S are based on Di        3.5 Comparison of link prediction methods
+et al. (Di et al., 2021). Here, ne , nr , na , and d denote the        for NKGs
+number of entities, the number of roles, the maximum arity in
+NKGs, and the dimension of the embedding, respectively.           To intuitively compare the characteristics of the
+                                                                  three types of methods, Table 1 shows the model-
+ Methods Years Space Complexity Time Complexity                   ing idea, advantages, and drawbacks of each type
+ m-TransH    2016     O(ne d + 2nr d)           O(d)              of method. The spatial mapping-based methods
+   HypE      2016      O(ne d + nr d)           O(d2 )            have high computational efficiency, a small num-
+   RAE       2018     O(ne d + 2nr d)           O(d2 )            ber of parameters, and are good at encoding large
+  HINGE      2020     O(ne d + nr na d)         O(d2 )
+ NeuInfer    2020     O(ne d + nr na d)         O(d2 )            NKGs. However, due to the simple modeling idea,
+   S2S       2021      O(ne d + nr d)           O(d)              it has a great disadvantage in dealing with complex
+  GRAN       2021     O(ne d + nr na d)         O(d2 )            relationship types, and the model effect is usually
+  HAHE       2023     O(ne d + nr na d)         O(d2 )
+                                                                  poor. The tensor decomposition-based methods
+                                                                  have a strong model expression ability in theory
+                                                                  because their basic idea is to fully model the in-
+dings from auxiliary facts and text. MetaNIR (Wei                 formation contained in the NKG. However, it usu-
+et al., 2025) adopts meta-learning (Finn et al.,                  ally has more parameters, which is not conducive
+2017) to simulate inductive tasks and generate                    to application in large-scale NKGs. The neural
+adaptive embeddings. HART (Yin et al., 2025)                      network-based methods have strong feature learn-
+combines hypergraph GNNs and Transformers                         ing ability, but the model is weak in interpretabil-
+with a role-aware mechanism to mine complex sub-                  ity. To intuitively compare the computational effi-
+graph semantics for inductive prediction.                         ciency of the methods, Table 2 shows the time and
+                                                                  space complexity of several representative link pre-
+3.4.3    Few-shot Setting
+                                                                  diction methods.
+Both few-shot and inductive settings address un-
+seen elements, but few-shot learning focuses on                    3.6 Model Selection Guidance
+scenarios with very limited examples rather than                   In practical scenarios, model selection should bal-
+none. To predict links involving sparse relations,                 ance predictive accuracy, scalability, and domain
+HANCL (Zhang et al., 2022b) leverages GNNs                         requirements. For high accuracy and complex rea-
+and attention mechanisms to enhance entity repre-                  soning, GNN-based models like HAHE are recom-
+sentations and match queries to limited support in-                mended, especially when relational structure and
+stances. MetaRH (Wei et al., 2024) applies meta-                   role semantics are critical. When computational
+learning to refine relation representations and im-                resources are limited, simpler neural models (e.g.,
+                                                             28551
+NeuInfer or HINGE) offer a trade-off between per-           4.3 Results
+formance and efficiency. Tensor decomposition-              Table 4 reports the results of several representa-
+based models such as S2S are suitable for scenarios         tive link prediction methods on JF17K, WikiPeo-
+that require high structural interpretability. Spa-         ple, and WD50K, with best scores in bold. Neu-
+tial mapping-based embedding methods are gener-             ral network-based methods consistently outper-
+ally not recommended unless extreme efficiency is           form others, with HAHE (GNN-based) achiev-
+needed. Due to space limitations, the comparison            ing the best result across all datasets, demonstrat-
+of each type of method is shown in Appendix 3.5.            ing the strength of GNNs in capturing complex
+                                                            entity interactions. In contrast, spatial mapping-
+4     Performance of Existing Methods                       based methods (m-TransH, RAE) perform worst,
+                                                            suggesting that simple projections are inadequate
+This section presents the benchmarks, evaluation            for n-ary fact modeling. Tensor decomposition-
+metrics, and the performance of existing methods.           based methods (HypE, S2S) show moderate per-
+Due to space constraints, we briefly report results         formance, but still fall short compared to neural
+in general scenarios here; results in special scenar-       network-based methods.
+ios are provided in Appendix F.
+                                                            5 Applications of Link Prediction in
+4.1 Benchmarks                                                NKGs
+
+JF17K (Wen et al., 2016), WikiPeople (Guan et al.,          Due to its ability to represent complex semantic re-
+2019), and WD50K (Galkin et al., 2020) are the              lationships among multiple entities, link prediction
+most commonly used benchmarks for evaluating                in NKGs has shown great potential in various do-
+link prediction methods for NKGs in general set-            mains, including biomedicine, recommender sys-
+tings. Specifically, JF17K is derived from Free-            tems, and financial technology. In biomedicine,
+base (Bollacker et al., 2008), while WikiPeople             it enables the modeling of intricate relationships
+and WD50K are based on Wikidata (Vrandečić and              such as drug-target-disease interactions, support-
+Krötzsch, 2014). Table 3 shows the basic statistics         ing applications like drug repositioning and person-
+of these datasets, where #X is the number of X in           alized treatment planning. In recommender sys-
+the dataset, E and R represent entities and roles, re-      tems, NKG captures rich contextual signals (e.g.,
+spectively, Arity represents the number of entities         time, location, device), offering fine-grained user
+in an n-ary fact, that is, N is the proportion of n-ary     behavior modeling and improving recommenda-
+facts, respectively.                                        tion accuracy. In financial technology, NKG sup-
+                                                            ports the structured representation of multi-role fi-
+Table 3: Benchmarks of link prediction in NKGs in general   nancial facts, facilitating tasks like risk inference
+scenarios. Statistics are based on the original paper.      and high-risk case detection. Detailed examples
+                                                            and case studies are provided in Appendix G.
+    Dataset       #E      #R    Arity     N       #Facts
+    JF17K        28,645   501    2-6    45.9%    100,947    6 Future Prospects
+    WikiPeople   47,765   193    2-9    11.6%    382,229
+    WD50K        47,155   531   2-67    13.6%    236,507    Link prediction in NKGs has made significant
+                                                            progress but remains a nascent field. Further re-
+                                                            search is needed in the following directions.
+4.2 Metrics                                                 6.1 Link Prediction in NKGs with LLMs
+To evaluate link prediction, the model ranks candi-         LLMs have shown strong capabilities in both natu-
+date answers by score, aiming to rank the correct           ral language understanding and structured data pro-
+answer as high as possible. The two most widely             cessing(Zhang et al., 2025; Liu et al., 2024; Zeng
+used metrics are Mean Reciprocal Rank (MRR)                 et al., 2025; Zhou et al., 2024; Yi et al., 2025;
+and Hits@K. MRR is the average inverse rank of              Wang et al., 2024a; Liang et al., 2024b; Yang et al.,
+correct answers, while Hits@K is the proportion of          2025). Recent work leverages this by converting
+correct answers ranked within the top K positions           KG elements into text and employing LLMs for
+(e.g., K ∈ {1, 3, 5, 10}). Both range from 0 to 1,          link prediction. For example, KG-LLaMA (Yao
+with higher values indicating better performance.           et al., 2023) frames triples as textual sequences
+                                                       28552
+Table 4: Link prediction results in NKGs in general scenarios. “-” indicates that the method was not evaluated on the corre-
+sponding dataset in the original paper. Data for HypE and S2S are from (Di et al., 2021), others from (Luo et al., 2023b).
+
+                                                         JF17K              WikiPeople            WD50K
+          Type                            Method
+                                                       MRR Hits@1          MRR Hits@1           MRR Hits@1
+                                          m-TransH     0.102      0.069       -         -         -         -
+          spatial mapping-based
+                                          RAE          0.310      0.219     0.172     0.102       -         -
+                                          HypE         0.494      0.408     0.292     0.162       -         -
+          Tensor Decomposition-based
+                                          S2S          0.528      0.457     0.372     0.277       -         -
+                                          HINGE        0.473      0.397     0.333     0.259       -         -
+                                          NeuInfer     0.517      0.436     0.350     0.282     0.232     0.164
+          Neural Network-based
+                                          GRAN         0.656      0.582     0.479     0.410     0.309     0.240
+                                          HAHE         0.668      0.597     0.495     0.420     0.402     0.327
+
+
+
+and fine-tunes LLaMA (Touvron et al., 2023) to                  Wei et al., 2024) require extensive few-shot tasks
+learn KG knowledge directly. KICGPT (Wei                        for training, which are difficult to construct in
+et al., 2023) addresses the hallucination issue in              real-world applications. Additionally, real-world
+LLMs via a hybrid reranking mechanism that uses                 NKGs are dynamic, frequently incorporating new
+LLMs to refine candidates from traditional mod-                 facts. It is crucial to develop methods for grow-
+els. Sehwag et al.(2024) treat link prediction as               ing NKGs that can adaptively learn from new facts
+prompt-based question answering, incorporating                  while retaining previously acquired knowledge.
+structural features like entity neighbors. CTLP(Li
+                                                                6.3 Expainable Link Prediction in NKGs
+et al., 2024b) employs structural paths between
+head and tail entities to conduct zero-shot link pre-           To our knowledge, HyperMLN (Chen et al., 2022)
+diction. Similarly, KoPA (Zhang et al., 2024b)                  is the only method that explicitly addresses ex-
+converts KG structures, such as local subgraphs                 plainability in link prediction in NKGs. It em-
+and relational context, into extended prompts, al-              ploys a random field model to capture dependen-
+lowing LLMs to implicitly learn structural patterns             cies among n-ary facts and improves interpretabil-
+through language. MuKDC (Li et al., 2024c) ad-                  ity by extracting predefined first-order logic rules
+dresses few-shot learning challenges by prompting               (e.g., self-inverse, symmetric, subrelation). How-
+LLMs to generate synthetic structured knowledge,                ever, its focus on predefined rule types limits its
+effectively augmenting training with high-quality               ability to explain more complex relational com-
+pseudo-samples.                                                 binations frequently observed in n-ary facts. Ex-
+   Despite these advances, to the best of our knowl-            plainability should move beyond rule extraction to
+edge, LLMs have not been applied to link pre-                   encompass broader interpretable reasoning, such
+diction in NKGs, likely due to two main chal-                   as causal attribution (Jaimini et al., 2024) and coun-
+lenges: (1) converting structured n-ary facts into              terfactual analysis (Zhao et al., 2022). Future work
+formats compatible with LLMs, and (2) overcom-                  should pursue more flexible and comprehensive
+ing input length limitations that hinder simultane-             approaches to improve the transparency and reli-
+ous processing of all candidate entities. Address-              ability of link prediction in NKGs.
+ing these challenges could open new avenues for
+                                                                7 Conclusion
+LLM-based link prediction in NKGs.
+                                                                Link prediction in NKGs has emerged as a signifi-
+6.2 Link Prediction in NKGs in Special                          cant research area. In this survey, we provided the
+    Scenarios                                                   first comprehensive overview of existing work in
+Most link prediction methods for NKGs focus on                  this field. We began by introducing the definitions
+general scenarios. Research on special scenarios—               of NKGs and link prediction tasks within them, fol-
+temporal, inductive, and few-shot—remains in its                lowed by a classification of current methods based
+early stages, offering ample opportunities for fur-             on underlying techniques and application scenar-
+ther exploration. For example, existing methods                 ios. Subsequently, we reported the performance
+in temporal scenarios (Hou et al., 2023) overlook               and applications of existing methods. Finally, we
+the local structure of n-ary facts, and existing meth-          outlined several promising future directions for ad-
+ods in few-shot scenarios (Zhang et al., 2022b;                 vancing link prediction in NKGs.
+                                                          28553
+Limitations                                              Rebecca Braken, Alexander Paulus, André Pomp, and
+                                                           Tobias Meisen. 2023. An evaluation of link predic-
+This study presents a comprehensive overview of            tion approaches in few-shot scenarios. Electronics.
+recent advances in link prediction in NKGs, cover-
+                                                         Dan Brickley, Ramanathan V Guha, and Brian
+ing a wide range of modeling paradigms and appli-
+                                                           McBride. 2014. Rdf schema 1.1. W3C recommen-
+cation scenarios. However, the current version pri-        dation, page 10.
+marily focuses on high-level comparisons of differ-
+ent approaches, with limited discussion on practi-       Borui Cai, Yong Xiang, Longxiang Gao, He Zhang,
+cal aspects such as computational efficiency, scala-       Yunfeng Li, and Jianxin Li. 2023. Temporal knowl-
+                                                           edge graph completion: a survey. In IJCAI.
+bility to large-scale NKGs, and robustness to noise.
+In addition, while the survey categorizes methods        Jiahang Cao, Jinyuan Fang, Zaiqiao Meng, and Shang-
+based on modeling techniques and special settings,          song Liang. 2024. Knowledge graph embedding: A
+it does not deeply analyze cross-scenario concerns          survey from the perspective of representation spaces.
+such as interpretability and generalization to out-         ACM Computing Surveys, 56(6):1–42.
+of-distribution data. Moreover, the evaluation is        Debyani Chakravarty, Jianjiong Gao, Sarah Phillips, Ri-
+based on a few widely used benchmarks, which               tika Kundra, Hongxin Zhang, Jiaojiao Wang, Julia E
+may not fully reflect the challenges present in real-      Rudolph, Rona Yaeger, Tara Soumerai, Moriah H
+world applications. Future work could incorpo-             Nissan, et al. 2017. Oncokb: a precision oncology
+                                                           knowledge base. JCO precision oncology, 1:1–16.
+rate more detailed empirical analyses and consider
+broader deployment factors to offer a more holistic      Chen Chen, Yufei Wang, Aixin Sun, Bing Li, and
+assessment of link prediction methods for NKGs.            Kwok-Yan Lam. 2023a. Dipping plms sauce: Bridg-
+                                                           ing structure and text for effective knowledge graph
+8   Acknowledgments                                        completion via conditional soft prompting. arXiv
+                                                           preprint arXiv:2307.01709.
+The work is supported by the Strategic Priority
+                                                         Jiaoyan Chen, Yuxia Geng, Zhuo Chen, Ian Horrocks,
+Research Program of the CAS under Grant No.                 Jeff Z Pan, and Huajun Chen. 2021. Knowledge-
+XDB0680102, the National Natural Science Foun-              aware zero-shot learning: Survey and perspective.
+dation of China under Grant No. 62441229, and               arXiv:2103.00070.
+the Innovation Funding of ICT, CAS under Grant
+                                                         Jiaoyan Chen, Yuxia Geng, Zhuo Chen, Jeff Z Pan,
+No. E561010. We thank anonymous reviewers for
+                                                            Yuan He, Wen Zhang, Ian Horrocks, and Huajun
+their insightful comments and suggestions.                  Chen. 2023b. Zero-shot and few-shot learning with
+                                                            knowledge graphs: A comprehensive survey. Pro-
+9   Ethics Statement                                        ceedings of the IEEE.
+
+This paper presents a comprehensive review of ex-        Mingyang Chen, Wen Zhang, Yuxia Geng, Zezhong Xu,
+isting methods and research progress on link pre-          Jeff Z Pan, and Huajun Chen. 2023c. Generalizing
+                                                           to unseen elements: a survey on knowledge extrapo-
+diction in NKGs. It does not involve any experi-           lation for knowledge graphs. In IJCAI.
+ments with human subjects, personal data, or po-
+tentially harmful content. All datasets and meth-        Mingyang Chen, Wen Zhang, Wei Zhang, Qiang Chen,
+ods discussed are publicly available and widely            and Huajun Chen. 2019. Meta relational learning for
+                                                           few-shot link prediction in knowledge graphs. In
+used in academic research. Therefore, this work
+                                                           Proceedings of the 2019 Conference on Empirical
+does not pose any ethical concerns.                        Methods in Natural Language Processing and the
+                                                           9th International Joint Conference on Natural Lan-
+                                                           guage Processing (EMNLP-IJCNLP), pages 4217–
+References                                                 4226.
+
+Mehdi Ali, Max Berrendorf, Mikhail Galkin, Veronika      Sulin Chen and Jingbin Wang. 2022. A survey on tem-
+ Thost, Tengfei Ma, Volker Tresp, and Jens Lehmann.        poral knowledge graphs-extrapolation and interpola-
+ 2021. Improving inductive link prediction using           tion tasks. In The International Conference on Natu-
+ hyper-relational facts. In ISWC.                          ral Computation, Fuzzy Systems and Knowledge Dis-
+                                                           covery.
+Kurt Bollacker, Colin Evans, Praveen Paritosh, Tim
+  Sturge, and Jamie Taylor. 2008. Freebase: a collab-    Xiaojun Chen, Shengbin Jia, and Yang Xiang. 2020a.
+  oratively created graph database for structuring hu-     A review: Knowledge reasoning over knowledge
+  man knowledge. In SIGMOD.                                graph. Expert Systems with Applications.
+
+                                                    28554
+Yong Chen, Xinkai Ge, Shengli Yang, Linmei Hu, Jie          Rishab Goel, Seyed Mehran Kazemi, Marcus Brubaker,
+  Li, and Jinwen Zhang. 2023d. A survey on multi-             and Pascal Poupart. 2020. Diachronic embedding
+  modal knowledge graphs: Construction, completion            for temporal knowledge graph completion. In Pro-
+  and applications. Mathematics.                              ceedings of the AAAI conference on artificial intelli-
+                                                              gence, pages 3988–3995.
+Zhe Chen, Yuehan Wang, Bin Zhao, Jing Cheng, Xin
+  Zhao, and Zongtao Duan. 2020b. Knowledge graph            Malachi Griffith, Nicholas C Spies, Kilannin Krysiak,
+  completion: A review. Ieee Access.                         Joshua F McMichael, Adam C Coffman, Arpad M
+                                                             Danos, Benjamin J Ainscough, Cody A Ramirez,
+Zirui Chen, Xin Wang, Chenxu Wang, and Jianxin Li.           Damian T Rieke, Lynzey Kujan, et al. 2017. Civic is
+   2022. Explainable link prediction in knowledge hy-        a community knowledgebase for expert crowdsourc-
+   pergraphs. In CIKM.                                       ing the clinical interpretation of variants in cancer.
+                                                             Nature genetics, 49(2):170–174.
+Chanyoung Chung, Jaejun Lee, and Joyce Jiyoung
+  Whang. 2023. Representation learning on hyper-            Saiping Guan, Xueqi Cheng, Long Bai, Fujun Zhang,
+  relational and numeric knowledge graphs with trans-         Zixuan Li, Yutao Zeng, Xiaolong Jin, and Jiafeng
+  formers. In SIGKDD.                                         Guo. 2022. What is event knowledge graph: A sur-
+                                                              vey. TKDE.
+UniProt Consortium. 2019. Uniprot: a worldwide
+  hub of protein knowledge. Nucleic acids research,         Saiping Guan, Xiaolong Jin, Jiafeng Guo, Yuanzhuo
+  47(D1):D506–D515.                                           Wang, and Xueqi Cheng. 2020. Neuinfer: Knowl-
+                                                              edge inference on n-ary facts. In ACL.
+Yuanfei Dai, Shiping Wang, Neal N Xiong, and Wen-
+  zhong Guo. 2020. A survey on knowledge graph em-          Saiping Guan, Xiaolong Jin, Jiafeng Guo, Yuanzhuo
+  bedding: Approaches, applications and benchmarks.           Wang, and Xueqi Cheng. 2021. Link prediction on
+  Electronics.                                                n-ary relational data based on relatedness evaluation.
+                                                              TKDE.
+Shimin Di and Lei Chen. 2023. Message function
+  search for knowledge graph embedding. In WWW.             Saiping Guan, Xiaolong Jin, Yuanzhuo Wang, and
+                                                              Xueqi Cheng. 2019. Link prediction on n-ary rela-
+Shimin Di, Quanming Yao, and Lei Chen. 2021.                  tional data. In WWW.
+  Searching to sparsify tensor decomposition for n-ary
+                                                            Zhen Han, Peng Chen, Yunpu Ma, and Volker Tresp.
+  relational data. In WWW.
+                                                              Explainable subgraph reasoning for forecasting on
+Zifeng Ding, Jingcheng Wu, Jingpei Wu, Yan Xia,               temporal knowledge graphs. In International con-
+   and Volker Tresp. 2023. Exploring link prediction          ference on learning representations.
+   over hyper-relational temporal knowledge graphs          Zhongni Hou, Xiaolong Jin, Zixuan Li, Long Bai, Saip-
+   enhanced with time-invariant relational knowledge.         ing Guan, Yutao Zeng, Jiafeng Guo, and Xueqi
+   arXiv:2307.10219.                                          Cheng. 2023. Temporal knowledge graph reasoning
+                                                              based on n-tuple modeling. In EMNLP.
+Felix Engel, Mark Vanin, and Nenad Krdzavac. 2024.
+  Anticipate risk with the value and trade flows knowl-     Zhiwei Hu, Víctor Gutiérrez-Basulto, Zhiliang Xiang,
+  edge graph. ESWC.                                           Ru Li, and Jeff Z Pan. 2023. Hyperformer: En-
+                                                              hancing entity and relation interaction for hyper-
+Bahare Fatemi, Perouz Taslakian, David Vazquez, and           relational knowledge graph completion. In CIKM.
+  David Poole. 2021. Knowledge hypergraphs: pre-
+  diction beyond binary relations. In IJCAI.                Zhiwei Hu, Víctor Gutiérrez-Basulto, Zhiliang Xi-
+                                                              ang, Ru Li, and Jeff Z Pan. 2024. Hypermono:
+Ilaria Ferrari, Giacomo Frisoni, Paolo Italiani, Gianluca     A monotonicity-aware approach to hyper-relational
+   Moro, and Claudio Sartori. 2022. Comprehensive             knowledge representation. arXiv:2404.09848.
+   analysis of knowledge graph embedding techniques
+   benchmarked on link prediction. Electronics.             Nicolas Hubert, Pierre Monnin, and Heiko Paulheim.
+                                                              2023. Beyond transduction: A survey on inductive,
+Chelsea Finn, Pieter Abbeel, and Sergey Levine. 2017.         few shot, and zero shot link prediction in knowledge
+  Model-agnostic meta-learning for fast adaptation of         graphs. arXiv:2312.04997.
+  deep networks. In ICML.
+                                                            Utkarshani Jaimini, Cory Henson, and Amit P Sheth.
+Mikhail Galkin, Priyansh Trivedi, Gaurav Maheshwari,          2024. Causallp: Learning causal relations with
+  Ricardo Usbeck, and Jens Lehmann. 2020. Mes-                weighted knowledge graph link prediction. arXiv
+  sage passing for hyper-relational knowledge graphs.         preprint arXiv:2405.02327.
+  arXiv:2009.10847.
+                                                            Shaoxiong Ji, Shirui Pan, Erik Cambria, Pekka Mart-
+Xiou Ge, Yun Cheng Wang, Bin Wang, C-C Jay Kuo,               tinen, and S Yu Philip. 2021. A survey on knowl-
+  et al. 2024. Knowledge graph embedding: An                  edge graphs: Representation, acquisition, and appli-
+  overview. APSIPA Transactions on Signal and In-             cations. IEEE transactions on neural networks and
+  formation Processing, 13(1).                                learning systems.
+
+                                                       28555
+Robin Jia, Cliff Wong, and Hoifung Poon. 2019.               reasoning. In Proceedings of the 60th Annual Meet-
+  Document-level n-ary relation extraction with multi-       ing of the Association for Computational Linguistics
+  scale representation learning. In Proceedings of the       (Volume 2: Short Papers), pages 290–296.
+  2019 Conference of the North American Chapter of
+  the Association for Computational Linguistics: Hu-      Ke Liang, Lingyuan Meng, Meng Liu, Yue Liu, Wenx-
+  man Language Technologies, Volume 1 (Long and             uan Tu, Siwei Wang, Sihang Zhou, Xinwang Liu,
+  Short Papers), pages 3693–3704.                           Fuchun Sun, and Kunlun He. 2024a. A survey of
+                                                            knowledge graph reasoning on graph types: Static,
+Xuhui Jiang, Chengjin Xu, Yinghan Shen, Xun Sun,            dynamic, and multi-modal. TPAMI.
+  Lumingyuan Tang, Saizhuo Wang, Zhongwu Chen,
+  Yuanzhuo Wang, and Jian Guo. 2023. On the evolu-        Shuang Liang, Jie Shao, Jiasheng Zhang, and Bin Cui.
+  tion of knowledge graphs: A survey and perspective.       2023. Graph-based non-sampling for knowledge
+  arXiv preprint arXiv:2310.04835.                          graph enhanced recommendation. TKDE.
+Jens Lehmann, Robert Isele, Max Jakob, Anja Jentzsch,     Xuechen Liang, Yangfan He, Meiling Tao, Yinghui
+   Dimitris Kontokostas, Pablo N Mendes, Sebastian          Xia, Jianhui Wang, Tianyu Shi, Jun Wang, and Jing-
+   Hellmann, Mohamed Morsey, Patrick Van Kleef,             Song Yang. 2024b. Cmat: A multi-agent collabora-
+   Sören Auer, et al. 2015. Dbpedia–a large-scale, mul-     tion tuning framework for enhancing small language
+   tilingual knowledge base extracted from wikipedia.       models. arXiv preprint arXiv:2404.01663.
+   Semantic web.
+Jake Lever, Martin R Jones, Arpad M Danos, Kilan-         Wanlong Liu, Junying Chen, Ke Ji, Li Zhou, Wenyu
+   nin Krysiak, Melika Bonakdar, Jasleen K Grewal,          Chen, and Benyou Wang. 2024. Rag-instruct: Boost-
+   Luka Culibrk, Obi L Griffith, Malachi Griffith, and      ing llms with diverse retrieval-augmented instruc-
+   Steven JM Jones. 2019. Text-mining clinically rel-       tions. arXiv preprint arXiv:2501.00353.
+   evant cancer biomarkers for curation into the civic
+   database. Genome medicine, 11(1):78.                   Yi Liu, Hongrui Xuan, Bohan Li, Meng Wang, Tong
+                                                            Chen, and Hongzhi Yin. 2023. Self-supervised dy-
+Lijie Li, Hui Wang, Jiahang Li, Xiaodi Xu, Ye Wang,         namic hypergraph recommendation based on hyper-
+   and Tao Ren. 2024a. Integrating structure and text       relational knowledge graph. In Proceedings of the
+   for enhancing hyper-relational knowledge graph rep-      32nd ACM International Conference on Information
+   resentation via structure soft prompt tuning. In         and Knowledge Management, pages 1617–1626.
+   CIKM.
+                                                          Yu Liu, Quanming Yao, and Yong Li. 2020. Generaliz-
+Mingchen Li, Chen Ling, Rui Zhang, and Liang Zhao.          ing tensor decomposition for n-ary relational knowl-
+  2024b. Zero-shot link prediction in knowledge             edge bases. In WWW.
+  graphs with large language models. In 2024 IEEE
+  International Conference on Data Mining (ICDM),         Yu Liu, Quanming Yao, and Yong Li. 2021. Role-aware
+  pages 753–760. IEEE.                                      modeling for n-ary relational knowledge bases. In
+                                                            WWW.
+Qian Li, Zhuo Chen, Cheng Ji, Shiqi Jiang, and Jianxin
+  Li. 2024c. Llm-based multi-level knowledge gen-         Yuhuan Lu, Bangchao Deng, Weijian Yu, and Dingqi
+  eration for few-shot knowledge graph completion.          Yang. 2023a. Helios: Hyper-relational schema mod-
+  In Proceedings of the Thirty-Third International          eling from knowledge graphs. In MM.
+  Joint Conference on Artificial Intelligence, volume
+  271494703.                                              Yuhuan Lu, Dingqi Yang, Pengyang Wang, Paolo
+                                                            Rosso, and Philippe Cudre-Mauroux. 2023b.
+Yujia Li, Shiliang Sun, and Jing Zhao. 2022a. Tirgn:        Schema-aware hyper-relational knowledge graph
+  Time-guided recurrent graph network with local-           embeddings for link prediction. TKDE.
+  global historical patterns for temporal knowledge
+  graph reasoning. In IJCAI, pages 2152–2158.             Yuhuan Lu, Weijian Yu, Xin Jing, and Dingqi Yang.
+Zhao Li, Chenxu Wang, Xin Wang, Zirui Chen, and             2024. Hypercl: A contrastive learning framework
+  Jianxin Li. 2024d. Hje: joint convolutional repre-        for hyper-relational knowledge graph embedding
+  sentation learning for knowledge hypergraph com-          with hierarchical ontology. In ACL, findings.
+  pletion. TKDE.
+                                                          Haoran Luo, E Haihong, Ling Tan, Gengxian Zhou,
+Zhao Li, Xin Wang, Jianxin Li, Wenbin Guo, and              Tianyu Yao, and Kaiyang Wan. 2023a. Dhge: dual-
+  Jun Zhao. 2024e. Hycube: Efficient knowledge              view hyper-relational knowledge graph embedding
+  hypergraph 3d circular convolutional embedding.           for link prediction and entity typing. In AAAI.
+  arXiv:2402.08961.
+                                                          Haoran Luo, Yuhao Yang, Yikai Guo, Mingzhi Sun,
+Zixuan Li, Saiping Guan, Xiaolong Jin, Weihua Peng,         Tianyu Yao, Zichen Tang, Kaiyang Wan, Meina
+  Yajuan Lyu, Yong Zhu, Long Bai, Wei Li, Jiafeng           Song, Wei Lin, et al. 2023b. Hahe: Hierarchical
+  Guo, and Xueqi Cheng. 2022b. Complex evolu-               attention for hyper-relational knowledge graphs in
+  tional pattern learning for temporal knowledge graph      global and local level. arXiv:2305.06588.
+
+                                                     28556
+Haodi Ma and Daisy Zhe Wang. 2023. A survey on few-       Tong Shen, Fu Zhang, and Jingwei Cheng. 2022. A
+  shot knowledge graph completion with structural           comprehensive overview of knowledge graph com-
+  and commonsense knowledge. arXiv:2301.01172.              pletion. KBS.
+
+Fanshen Meng, Zhenhua Meng, Ru Jin, Rongheng Lin,         Jiawei Sheng, Shu Guo, Zhenyu Chen, Juwei Yue, Li-
+  and Budan Wu. 2025. Doge: Llms-enhanced hyper-             hong Wang, Tingwen Liu, and Hongbo Xu. 2020.
+  knowledge graph recommender for multimodal rec-            Adaptive attentional network for few-shot knowl-
+  ommendation. In Proceedings of the AAAI Con-               edge graph completion. In Proceedings of the 2020
+  ference on Artificial Intelligence, volume 39, pages       Conference on Empirical Methods in Natural Lan-
+  12399–12407.                                               guage Processing (EMNLP), pages 1681–1691.
+
+Siyuan Meng, Jie Zhou, XuXin Chen, Yufei Liu,             Harry Shomer, Wei Jin, Juanhui Li, Yao Ma, and Jil-
+   Fengyuan Lu, and Xinli Huang.         Structure-         iang Tang. 2022. Learning representations for hyper-
+   information-based reasoning over the knowledge           relational knowledge graphs. arXiv.
+   graph: A survey of methods and applications.
+  TKDD.                                                   Hugo Touvron, Thibaut Lavril, Gautier Izacard, Xavier
+                                                            Martinet, Marie-Anne Lachaux, Timothée Lacroix,
+Lars-Peter Meyer, Claus Stadler, Johannes Frey, Nor-        Baptiste Rozière, Naman Goyal, Eric Hambro,
+  man Radtke, Kurt Junghanns, Roy Meissner, Gor-            Faisal Azhar, et al. 2023. Llama: Open and efficient
+  dian Dziwis, Kirill Bulert, and Michael Martin. 2023.     foundation language models. arXiv:2302.13971.
+  Llm-assisted knowledge graph engineering: Exper-
+  iments with chatgpt. In Working conference on           Shikhar Vashishth, Soumya Sanyal, Vikram Nitin,
+  artificial intelligence development for a resilient       and Partha Talukdar. 2019. Composition-based
+  and sustainable tomorrow, pages 103–115. Springer         multi-relational graph convolutional networks.
+  Fachmedien Wiesbaden Wiesbaden.                           arXiv:1911.03082.
+
+Dat Quoc Nguyen. 2020. A survey of embedding              Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob
+  models of entities and relationships for knowledge        Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz
+  graph completion. In Proceedings of the Graph-            Kaiser, and Illia Polosukhin. 2017. Attention is all
+  based Methods for Natural Language Processing             you need. NIPS.
+  (TextGraphs).
+                                                          Denny Vrandečić and Markus Krötzsch. 2014. Wiki-
+Maria José Nobre. 1986. Inner speech as the basis for       data: a free collaborative knowledgebase. Commu-
+ artistic conceptualization: Soviet psycholinguistics       nications of the ACM.
+ and semiotics of art. The Ohio State University.
+                                                          Chenxu Wang, Zhao Li, Xin Wang, and Zirui Chen.
+Jinghui Peng, Xinyu Hu, Wenbo Huang, and Jian Yang.         2023a. Enhance: Enhanced entity and relation em-
+   2023. What is a multi-modal knowledge graph: A           bedding for knowledge hypergraph link prediction.
+   survey. Big Data Research.                               In WWW.
+
+Manita Pote. 2024. Survey on embedding models for         Chenxu Wang, Xin Wang, Zhao Li, Zirui Chen, and
+ knowledge graph and its applications. arXiv preprint       Jianxin Li. 2023b. Hyconve: A novel embedding
+ arXiv:2404.09167.                                          model for knowledge hypergraph link prediction
+                                                            with convolutional neural networks. In WWW.
+Andrea Rossi, Denilson Barbosa, Donatella Fir-
+  mani, Antonio Matinata, and Paolo Merialdo. 2021.       Jiapu Wang, Boyue Wang, Meikang Qiu, Shirui Pan,
+  Knowledge graph embedding for link prediction: A           Bo Xiong, Heng Liu, Linhao Luo, Tengfei Liu,
+  comparative analysis. TKDD.                                Yongli Hu, Baocai Yin, et al. 2023c. A survey on
+                                                             temporal knowledge graph completion: Taxonomy,
+Paolo Rosso, Dingqi Yang, and Philippe Cudré-                progress, and prospects. arXiv:2308.02457.
+  Mauroux. 2020. Beyond triplets: hyper-relational
+  knowledge graph embedding for link prediction. In       Junqiao Wang, Zeng Zhang, Yangfan He, Zihao Zhang,
+  WWW.                                                      Yuyang Song, Tianyu Shi, Yuchen Li, Hengyuan Xu,
+                                                            Kunyu Wu, Xin Yi, et al. 2024a. Enhancing code
+Paolo Rosso, Dingqi Yang, Natalia Ostapuk, and              llms with reinforcement learning in code generation:
+  Philippe Cudré-Mauroux. 2021. Reta: A schema-             A survey. arXiv preprint arXiv:2412.20367.
+  aware, end-to-end solution for instance completion
+  in knowledge graphs. In WWW.                            Meihong Wang, Linling Qiu, and Xiaoli Wang. 2021a.
+                                                           A survey on knowledge graph embeddings for link
+Udari Madhushani Sehwag, Kassiani Papasotiriou,            prediction. Symmetry.
+  Jared Vann, and Sumitra Ganesh. 2024. In-context
+  learning with topological information for llm-based     Peijie Wang, Jianrui Chen, Lide Su, and Zhihui Wang.
+  knowledge graph completion. In ICML 2024 Work-            2023d. N-ary relation prediction based on knowl-
+  shop on Structured Probabilistic Inference {\&}           edge graphs with important entity detection. Expert
+  Generative Modeling.                                      Systems with Applications, 221:119755.
+
+                                                     28557
+Quan Wang, Zhendong Mao, Bin Wang, and Li Guo.           Zi Ye, Yogan Jaya Kumar, Goh Ong Sing, Fengyan
+  2017. Knowledge graph embedding: A survey of              Song, and Junsong Wang. 2022. A comprehen-
+  approaches and applications. TKDE.                        sive survey of graph neural networks for knowledge
+                                                            graphs. IEEE Access.
+Quan Wang, Haifeng Wang, Yajuan Lyu, and Yong Zhu.
+  2021b. Link prediction on n-ary relational facts: A    Qiang Yi, Yangfan He, Jianhui Wang, Xinyuan Song,
+  graph-based approach. arXiv:2105.08476.                  Shiyao Qian, Xinhang Yuan, Li Sun, Yi Xin, Jingqun
+                                                           Tang, Keqin Li, et al. 2025. Score: Story coherence
+Weiguang Wang, Xuanyi Zhang, Juan Zhang, Wei Cai,          and retrieval enhancement for ai narratives. arXiv
+  Haiyan Zhao, and Xia Zhang. 2024b. Mhre: Mul-            preprint arXiv:2503.23512.
+  tivariate link prediction method for medical hyper-
+  relational facts. Applied Intelligence.                Gongzhu Yin, Hongli Zhang, Yuchen Yang, and Yi Luo.
+                                                           2025. Inductive link prediction on n-ary relational
+Wenqi Wang, Yifan Sun, Brian Eriksson, Wenlin Wang,        facts via semantic hypergraph reasoning. In Pro-
+  and Vaneet Aggarwal. 2018. Wide compression:             ceedings of the 31st ACM SIGKDD Conference on
+ Tensor ring nets. In Proceedings of the IEEE Confer-      Knowledge Discovery and Data Mining V. 1, pages
+  ence on Computer Vision and Pattern Recognition,         1821–1832.
+  pages 9329–9338.
+                                                         Donghan Yu and Yiming Yang. 2021.         Improv-
+Jiyao Wei, Saiping Guan, Xiaolong Jin, Jiafeng Guo,        ing hyper-relational knowledge graph completion.
+   and Xueqi Cheng. 2024. Few-shot link prediction         arXiv:2104.08167.
+   on n-ary facts. COLING.
+                                                         Weijian Yu, Jie Yang, and Dingqi Yang. 2024. Robust
+Jiyao Wei, Saiping Guan, Xiaolong Jin, Jiafeng Guo,        link prediction over noisy hyper-relational knowl-
+   and Xueqi Cheng. 2025. Inductive link prediction in     edge graphs via active learning. In WWW.
+   n-ary knowledge graphs. In Proceedings of the 31st
+   International Conference on Computational Linguis-    Mohamad Zamini, Hassan Reza, and Minou Rabiei.
+   tics.                                                  2022. A review of knowledge graph completion. In-
+                                                          formation.
+Yanbin Wei, Qiushi Huang, Yu Zhang, and James
+  Kwok. 2023. Kicgpt: Large language model with          Shuang Zeng, Xinyuan Chang, Mengwei Xie, Xinran
+  knowledge in context for knowledge graph comple-         Liu, Yifan Bai, Zheng Pan, Mu Xu, and Xing Wei.
+  tion. In EMNLP.                                          2025. Futuresightdrive: Thinking visually with
+                                                           spatio-temporal cot for autonomous driving. arXiv
+Jianfeng Wen, Jianxin Li, Yongyi Mao, Shini Chen, and      preprint arXiv:2505.17685.
+   Richong Zhang. 2016. On the representation and em-
+   bedding of knowledge bases beyond binary relations.   Chuxu Zhang, Kaize Ding, Jundong Li, Xiangliang
+   In IJCAI.                                               Zhang, Yanfang Ye, Nitesh V Chawla, and
+                                                           Huan Liu. 2022a. Few-shot learning on graphs.
+Bo Xiong, Mojtaba Nayyer, Shirui Pan, and Stef-            arXiv:2203.09308.
+  fen Staab. 2023. Shrinking embeddings for hyper-
+  relational knowledge graphs. arXiv:2306.02199.         Chuxu Zhang, Huaxiu Yao, Chao Huang, Meng Jiang,
+                                                           Zhenhui Li, and Nitesh V Chawla. 2020. Few-shot
+Shiyao Yan, Zequn Zhang, Xian Sun, Guangluan Xu,           knowledge graph completion. In Proceedings of
+  Li Jin, and Shuchao Li. 2022a. Hyper2: Hyperbolic        the AAAI conference on artificial intelligence, pages
+  embedding for hyper-relational link prediction. Neu-     3041–3048.
+  rocomputing.
+                                                         Jixiao Zhang, Yongkang Li, Ruotong Zou, Jingyuan
+Shiyao Yan, Zequn Zhang, Xian Sun, Guangluan Xu,            Zhang, Renhe Jiang, Zipei Fan, and Xuan Song.
+  Shuchao Li, Qing Liu, Nayu Liu, and Shensi Wang.          2024a. Hyper-relational knowledge graph neural
+  2022b. Polygone: Modeling n-ary relational data as        network for next poi recommendation. World Wide
+  gyro-polygons in hyperbolic space. In AAAI.               Web, 27(4):46.
+Shiyao Yan, Zequn Zhang, Guangluan Xu, Xian Sun,         Le Zhang, Bo Wang, Xipeng Qiu, Siva Reddy, and
+  Shuchao Li, and Shensi Wang. 2022c. Modeling n-          Aishwarya Agrawal. 2025. Rearank: Reasoning
+  ary relational data as gyro-polygons with learnable      re-ranking agent via reinforcement learning. arXiv
+  gyro-centroid. KBS.                                      preprint arXiv:2505.20046.
+Minglai Yang, Ethan Huang, Liang Zhang, Mihai Sur-       Richong Zhang, Junpeng Li, Jiajie Mei, and Yongyi
+  deanu, William Wang, and Liangming Pan. 2025.            Mao. 2018. Scalable instance reconstruction in
+  How is llm reasoning distracted by irrelevant con-       knowledge bases via relatedness affiliated embed-
+  text? an analysis using a controlled benchmark.          ding. In WWW.
+  arXiv preprint arXiv:2505.18761.
+                                                         Xuan Zhang, Xun Liang, Xiangping Zheng, Bo Wu,
+Liang Yao, Jiazhen Peng, Chengsheng Mao, and Yuan          and Yuhui Guo. 2022b. When true becomes false:
+  Luo. 2023. Exploring large language models for           Few-shot link prediction beyond binary relations
+  knowledge graph completion. arXiv:2308.13916.            through mining false positive entities. In MM.
+
+                                                    28558
+Yichi Zhang, Zhuo Chen, Lingbing Guo, Yajing Xu,          A Limitations of Decomposition-Based
+  Wen Zhang, and Huajun Chen. 2024b. Making large           Representations for N-ary Facts
+  language models perform better in knowledge graph
+  completion. In Proceedings of the 32nd ACM Inter-       To represent n-ary facts using binary relational for-
+  national Conference on Multimedia, pages 233–242.       mats, link prediction methods for traditional KGs
+Huaxuan Zhao, Yueling Pan, and Feng Yang. 2020. Re-       often rely on decomposition strategies such as reifi-
+  search on information extraction of technical docu-     cation (Brickley et al., 2014) and star-to-clique
+  ments and construction of domain knowledge graph.       (S2C) (Wen et al., 2016) transformation. These
+  Ieee Access.
+                                                          techniques convert each n-ary fact into multiple
+Tong Zhao, Gang Liu, Daheng Wang, Wenhao Yu,              triples, enabling the use of standard KG embed-
+  and Meng Jiang. 2022. Learning from counterfac-         ding models originally designed for binary rela-
+  tual links for link prediction. In International Con-   tions.
+  ference on Machine Learning, pages 26911–26926.
+  PMLR.                                                      Reification introduces a virtual auxiliary en-
+                                                          tity to represent the original n-ary fact, and con-
+Ziqi Zhou, Jingyue Zhang, Jingyuan Zhang, Yang-           nects this auxiliary node to each participating en-
+  fan He, Boyue Wang, Tianyu Shi, and Alaa
+  Khamis. 2024. Human-centric reward optimization
+                                                          tity through distinct role-specific relations. For in-
+  for reinforcement learning-based automated driv-        stance, the 3-ary fact meeting(UN, Geneva, 2023)
+  ing using large language models. arXiv preprint         can be decomposed into the binary facts (m1, orga-
+  arXiv:2405.04135.                                       nizer, UN), (m1, location, Geneva), and (m1, year,
+Xiangru Zhu, Zhixu Li, Xiaodan Wang, Xueyao Jiang,        2023), where m1 is the reified fact node. This ap-
+  Penglei Sun, Xuwu Wang, Yanghua Xiao, and               proach preserves the full semantic structure of the
+  Nicholas Jing Yuan. 2022. Multi-modal knowl-            original fact but increases graph complexity by in-
+  edge graph construction and application: A survey.      troducing additional nodes and relations.
+  TKDE.
+                                                             In contrast, the S2C approach avoids introduc-
+Xiaohan Zou. 2020. A survey on application of knowl-      ing auxiliary entities by directly connecting all par-
+  edge graph. In Journal of Physics: Conference Se-       ticipating entities in a fully connected subgraph
+  ries.
+                                                          (clique), assigning a specific relation to each entity
+                                                          pair. Using the same example, S2C may generate
+                                                          triples like (UN, met_in, Geneva), (UN, met_on,
+                                                          2023), and (Geneva, hosted_in, 2023). This trans-
+                                                          formation simplifies the graph by keeping only
+                                                          the original entities, but it may obscure the uni-
+                                                          fied semantic context of the original fact, making
+                                                          it harder for models to infer higher-level relations
+                                                          across multiple roles.
+                                                             Overall, both decomposition strategies involve
+                                                          trade-offs: reification preserves relational integrity
+                                                          at the cost of increased structural complexity,
+                                                          while S2C maintains simplicity but risks losing
+                                                          contextual semantics essential for accurate reason-
+                                                          ing.
+
+                                                          B Positioning Our Work: A Survey
+                                                            Comparison on Link Prediction in
+                                                            NKGs
+                                                          Table 5 provides a comprehensive comparison be-
+                                                          tween our survey and existing surveys on link pre-
+                                                          diction in KGs. As shown, most existing surveys
+                                                          primarily focus on general KGs, temporal KGs,
+                                                          sparse KGs, or multi-modal KGs, and few of them
+                                                          systematically address link prediction in NKGs.
+                                                          Notably, while Shen et al. (2022) and Guan et al.
+                                                     28559
+(2022) partially cover NKGs by introducing task                contextual elements are integral parts of the
+definitions and a limited number of methods, they              fact’s semantics. In such cases, NKG is
+lack a comprehensive exploration of NKG-specific               recommended, ensuring the completeness of
+models, benchmarks, and applications. In contrast,             contextual information. For instance, in the
+our survey specifically targets NKGs, providing a              fact “Einstein received the Nobel Prize in
+thorough task definition, a systematic summary of              Physics in 1921 in Switzerland,” both “1921”
+nearly 50 methods, over 10 benchmarks, as well as              and “Switzerland” are essential contextual
+discussions on applications and future directions.             components. Ignoring them during modeling
+To the best of our knowledge, our survey is the                would compromise the accuracy of the fact.
+first to comprehensively address the link predic-              Therefore, such context-dependent facts are
+tion task in NKGs.                                             better modeled uniformly using NKG.
+
+C     Evaluation Criteria for Modeling                    Analyzing the above evaluation dimensions can
+      Facts with NKGs                                     support making choices between NKGs and tra-
+NKGs are a generalization and extension of tradi-         ditional KGs, thereby improving the accuracy of
+tional KGs, providing the advantage of more accu-         downstream reasoning tasks.
+rately representing complex facts involving multi-
+ple entities. When a fact involves three or more          D Fact Formalization
+core entities, NKGs can be prioritized to better cap-
+                                                          From the perspective of fact formalization meth-
+ture such complex structures. To further assess
+                                                          ods, as previously discussed, current link predic-
+whether the knowledge in a given domain is partic-
+                                                          tion methods for NKGs can be broadly categorized
+ularly suitable for modeling with NKG, three eval-
+                                                          into three types: hyperedge-based, role-value pair-
+uation dimensions can be considered:
+                                                          based, and hyper-relational-based. The correspon-
+    1. Multi-party Participation: When a fact in-         dence between these methods and their adopted
+       volves three or more entities that are seman-      fact representations is summarized in Table 6. Dif-
+       tically related, NKG is recommended to be          ferent formalization methods directly affect the de-
+       used. The more participating entities in-          sign of link prediction models in NKGs.
+       volved in a fact, the stronger its multi-party         For instance, hyperedge-based methods empha-
+       participation. For example, the fact “A, B,        size modeling the overall structural relationships
+       C, and D are university classmates” has a          among multiple entities within a fact and are
+       stronger multi-party participation compared        adept at capturing complex interactions among en-
+       to “A, B, and C are university classmates,”        tities. Role-value pair-based methods focus on
+       thus making NKG modeling more preferable           role-centered modeling, which is effective in cap-
+       for maintaining the completeness of the fact.      turing the semantic influence of different roles
+                                                          on entities. Hyper-relational-based methods in-
+    2. Semantic Coupling: If the entities within a
+                                                          troduce modeling of entity importance, enabling
+       fact are tightly semantically coupled and can-
+                                                          a more precise reflection of the varying contribu-
+       not be reasonably decomposed into indepen-
+                                                          tions and roles of entities within a fact.
+       dent binary relations without losing essential
+                                                              Among these, hyper-relational formalization is
+       semantics, NKGs should be used. For exam-
+                                                          the most widely applied in existing research. This
+       ple, in the fact “Student A received scholar-
+                                                          approach not only possesses strong capability in
+       ship D at school C in year B”, all elements col-
+                                                          modeling n-ary facts but also maintains compat-
+       lectively form an inseparable semantic whole.
+                                                          ibility with traditional KG triple facts, providing
+       Decomposing it into multiple binary facts,
+                                                          good flexibility and generalization ability. Con-
+       such as (Student A, studies at, School C) and
+                                                          sequently, it demonstrates strong adaptability and
+       (Student A, received, Scholarship D), would
+                                                          transferability across various real-world tasks.
+       fail to accurately capture the original seman-
+                                                              Overall, when applying link prediction methods
+       tics.
+                                                          for NKGs to specific scenarios, researchers can
+    3. Context Dependence: This refers to facts           flexibly select the most suitable fact formalization
+       whose validity depends on contextual condi-        approach by referring to the comparative analysis
+       tions such as time, location, or state. These      in Figure 3 and Table 6, considering factors such
+                                                     28560
+Table 5: Comparison of Existing Surveys on Link Prediction in KGs with Our Survey. “-” indicates that the survey does not
+introduce methods for link prediction in NKGs.
+
+                                                                                                    Contents related to
+                  Surveys                        Years                 KG types
+                                                                                                 link prediction in NKGs
+   Wang et al. (2017), Nguyen (2020),
+     Dai et al. (2020), Ji et al. (2021),
+     Zou (2020), Chen et al. (2020b),        Before 2021               General KG                            -
+  Chen et al. (2020a), Chen et al. (2021),
+Rossi et al. (2021), and Wang et al. (2021a)
+ Zamini et al. (2022) and Ye et al. (2022)       2022                  General KG                            -
+           Chen and Wang (2022)                  2022                 Temporal KG                            -
+              Zhu et al. (2022)                  2022                Multi-modal KG                          -
+                                                                                                  Contain task definition,
+             Shen et al. (2022)                  2022      General KG, temporal KG, and NKG          4 methods, and
+                                                                                                      2 benchmarks
+                                                                                                  Contain task definition
+             Guan et al. (2022)                  2022              General KG and NKG
+                                                                                                     and 4 methods
+            Liang et al. (2024a)                 2022      General, sparse, and multi-modal KG               -
+Ferrari et al. (2022) and Hubert et al. (2023)   2023                  General KG                            -
+ Zhang et al. (2022a), Braken et al. (2023),
+ Ma and Wang (2023), Chen et al. (2023b),        2023                  Sparse KG                             -
+          and Chen et al. (2023c)
+             Jiang et al. (2023)                 2023       General, sparse, and temporal KG                 -
+ Cai et al. (2023) and Wang et al. (2023c)       2023                 Temporal KG                            -
+ Peng et al. (2023) and Chen et al. (2023d)      2023                Multi-modal KG                          -
+     Cao et al. (2024), Ge et al. (2024),
+                                                 2024                  General KG                            -
+       Pote (2024), and Meng et al.
+                                                                                                  Contain task definition,
+                                                                                                    nearly 50 methods,
+                    Ours                         2024                    NKG                     more than 10 benchmarks,
+                                                                                                     applications, and
+                                                                                                      future prospect
+
+
+
+as task types, data characteristics, and reasoning             tion in NKGs are reflected in the following two as-
+requirements.                                                  pects.
+
+E    Detailed Comparison between Link
+     Prediction in NKGs and Link                               E.1 Modeling Object Structure
+     Prediction in Traditional KGs
+ Traditional KGs and NKGs share some common-                   Traditional KG focuses on modeling triple facts
+alities in their basic components, such as entities,           (h, r, t), while NKG deals with more flexible and
+relations, and facts. Consequently, they both adopt            complex n-ary facts. For example, for hyper-
+similar technical approaches for link prediction,              relational facts in the form of (h, r, t), {ri : vi }ni=1 ,
+including spatial, tensor decomposition, and neu-              link prediction in NKGs requires the model to not
+ral networks. However, significant differences ex-             only capture the relation r between the head entity
+ist in the structural characteristics of their model-          h and the tail entity t, but also handle the corre-
+ing targets and the definitions of their prediction            spondence between qualifier roles ri and qualifier
+tasks. These differences necessitate specific exten-           values vi , as well as the interactions between these
+sions and optimizations in the structural design and           role-value pairs {ri : vi }ni=1 and the main triple
+modeling strategies of link prediction methods for             (h, r, t). Such complex structures within n-ary
+NKGs. Specifically, the key differences between                facts impose higher requirements on the model’s
+link prediction in traditional KGs and link predic-            representation capability.
+                                                           28561
+               Table 6: Classification of link prediction methods for NKGs by Fact Formalization Approach
+
+   Fact Formalization                                 Methods                                       Advantages
+                               m-TransH (Wen et al., 2016), RAE (Zhang et al., 2018),
+                                                                                                Good at modeling the
+                              m-SimplE (Fatemi et al., 2021), HypE (Fatemi et al., 2021),
+                                                                                                  overall structural
+                                   GETD (Liu et al., 2020), S2S (Di et al., 2021),
+      Hyperedge-based                                                                           relationships among
+                                RAM (Liu et al., 2021), EnhancE (Wang et al., 2023a),
+                                                                                                  multiple entities
+                              HyconvE (Wang et al., 2023b), HyCubE (Li et al., 2024e),
+                                                                                                    in n-ary facts.
+                                             and HJE (Li et al., 2024d)
+                                                                                                Effectively captures
+                                PolygonE (Yan et al., 2022b), NaLP (Guan et al., 2019),
+                                                                                                 the semantic roles
+  Role-value pair-based         t-NaLP (Guan et al., 2021), NE-NET (Hou et al., 2023),
+                                                                                                of each entity within
+                                          and HypeTKG (Hou et al., 2023)
+                                                                                                     n-ary facts.
+                            HYPER2 (Yan et al., 2022a), WPolygonE+(Yan et al., 2022c),
+                            HYPERMONO(Hu et al., 2024), NeuInfer (Guan et al., 2020),
+                              HINGE (Rosso et al., 2020), s-HINGE (Lu et al., 2023b),
+                                                                                              Effectively distinguishes
+                           GRAN (Wang et al., 2021b), HyTransformer (Yu and Yang, 2021),
+                                                                                                   the importance
+                               HyNT (Chung et al., 2023), HIST (Wang et al., 2023d),
+  Hyper-relational-based                                                                         differences among
+                              NYLON (Wang et al., 2023d), StarE (Galkin et al., 2020),
+                                                                                                   entities within
+                             HAHE (Luo et al., 2023b), HyperFormer (Hu et al., 2023),
+                                                                                                     n-ary facts.
+                              QUAD (Shomer et al., 2022), DHGE (Luo et al., 2023a),
+                              HELIOS (Lu et al., 2023a), HyperCL (Chen et al., 2022),
+                            HANCL (Zhang et al., 2022b), and MetaRH (Wei et al., 2024)
+
+
+
+E.2    Prediction Task Definition                                   fact relations or fully connected graphs com-
+In traditional KGs, link prediction mainly focuses                  posed of elements within a fact.
+on completing missing entities within triples, such             Furthermore, in response to more complex pre-
+as (?, r, t), (h, r, ?), or (h, ?, t). In contrast, link      diction tasks, most current link prediction meth-
+prediction in NKGs is broader and more flexible,              ods for NKGs support the completion of arbitrary
+involving not only missing entities and relations             missing elements, and some methods can even
+but also missing qualifier roles and values, and of-          predict multiple missing elements simultaneously.
+ten requires the simultaneous completion of mul-              For example, the HAHE method based on neural
+tiple missing elements. This task setting demands             networks employs an autoregressive encoder com-
+that the model possesses stronger structural model-           bined with a MASK mechanism to effectively sup-
+ing capabilities and flexible reasoning mechanisms            port the prediction of multiple missing elements
+to handle various types of missing elements.                  within n-ary facts.
+   Based on these differences, link prediction meth-
+ods for NKGs have been specifically improved to               F More Details of Performance of
+address the modeling challenges of NKGs. For in-                Existing Methods
+stance:
+                                                              F.1 Benchmarks
+   • Spatial Mapping-based Methods: Intro-                    F.1.1 Temporal Scenario
+     duce role-specific spatial transformation func-
+                                                              Hou et al. (Hou et al., 2023) constructed two
+     tions to capture semantic differences of enti-
+                                                              datasets specifically for link prediction in NKGs
+     ties under different role contexts.
+                                                              in temporal scenarios: NWIKI and NICE. The
+   • Tensor Decomposition-based Methods:                      NWIKI dataset is derived from Wikidata and con-
+     Utilize tools such as Tucker decomposition               tains a large number of n-ary facts, providing a rich
+     to handle higher-dimensional and structurally            foundation for link prediction in temporal NKGs.
+     complex tensors, and address challenges such             To ensure effective model training, they filtered
+     as nested structures and variable numbers of             out low-frequency entities and retained only high-
+     entities.                                                frequency ones during the data construction pro-
+                                                              cess. In contrast, the NICE dataset is based on
+   • Neural Network-based Methods: Empha-                     ICEWS, where the temporal information is more
+     size the modeling of unique structures in                prominent, making it particularly suitable for tasks
+     NKG, such as hypergraphs formed by inter-                that require modeling dynamically evolving facts
+                                                        28562
+over time. These two datasets provide an impor-         based on WD50K, including multiple datasets un-
+tant experimental foundation in the temporal NKG        der different settings to evaluate model general-
+domain and have promoted research on n-ary fact         ization in inductive scenarios. This subsection fo-
+modeling methods in temporal scenarios.                 cuses on the representative datasets WD20K(25),
+   At the same time, Di et al. (Ding et al., 2023)      WD20K(100) V1, and WD20K(100) V2; for more
+extended the traditional temporal KGs into tem-         details on other datasets, please refer to the origi-
+poral NKGs by identifying qualifying role-value         nal paper. In the inductive setting, these datasets
+pairs from Wikidata within the existing Wiki-           typically include entities with textual descriptions
+data11k (Nobre, 1986) and YAGO1830 (Han et al.)         or additional inference graphs (containing sup-
+datasets. The resulting datasets are named Wiki-        porting instances related to unseen entities) to
+hy and YAGO-hy, respectively. Table 7 summa-            assist in generating representations for unseen
+rizes the statistics of NWIKI, NICE, Wiki-hy, and       entities during the testing phase. Specifically,
+YAGO-hy datasets, where Timestamps indicates            WD20K(25) only provides textual descriptions
+the recorded time points of facts, and Time Inter-      without inference graphs containing unseen enti-
+val refers to the minimum time interval between         ties, requiring the model to rely solely on text fea-
+facts.                                                  tures to complete inductive link prediction tasks.
+                                                        In contrast, WD20K(100) V1 and WD20K(100)
+F.1.2 Few-shot Scenario                                 V2 provide both textual descriptions and infer-
+Zhang et al. (Zhang et al., 2022b) constructed three    ence graphs, enabling models to leverage struc-
+datasets for link prediction in NKGs in few-shot        tural information to infer representations of un-
+scenarios: WikiAnimals, WikiCompanies, and              seen entities. Moreover, WD20K(100) V1 of-
+WD50K-Few. These datasets aim to simulate the           fers larger training data compared to WD20K(100)
+learning challenges of rare relations in real-world     V2, allowing models to learn richer features dur-
+settings and evaluate models’ generalization abil-      ing training. The number in parentheses in the
+ities under limited data conditions. Specifically,      dataset names indicates the proportion of hyper-
+WikiAnimals and WikiCompanies were derived              relational facts, reflecting the diversity of facts
+from Wikidata by extracting facts related to ani-       across datasets. Furthermore, Wei et al. (Wei
+mals and companies, respectively, while WD50K-          et al., 2024) constructed the JF-Ext, WIKI-Ext, and
+Few was curated from a subset of the WD50K              WD-Ext datasets, based on extensions of JF17K,
+dataset. These datasets provide important experi-       WikiPeople, and WD50K, respectively, providing
+mental benchmarks for research on few-shot link         additional high-quality benchmarks for inductive
+prediction in NKGs.                                     link prediction in NKGs. These datasets cover dif-
+   Concurrently, Wei et al. (Wei et al., 2024)          ferent knowledge domains and vary in data scale,
+further developed the F-WikiPeople, F-JF17K,            proportion of hyper-relational facts, and richness
+and F-WD50K datasets by extending WikiPeople,           of entity information, thus offering a more com-
+JF17K, and WD50K, respectively, into few-shot           prehensive experimental benchmark for future re-
+scenarios. These datasets cover various knowl-          search. Table 9 summarizes the statistics of these
+edge domains and exhibit distinctive data distri-       benchmarks for inductive link prediction in NKGs.
+butions and n-ary fact structures, further enrich-      The “Inference” column indicates the inference
+ing the experimental foundation for few-shot link       graph used during testing.
+prediction in NKGs. Table 8 summarizes the key
+statistics of these benchmarks for few-shot link pre-
+diction in NKGs, where “E-q” and “R-q” respec-
+                                                        F.2 Metrics
+tively represent the number of entities and roles
+involved in qualifying role-value pairs, reflecting
+the complexity of n-ary facts in each dataset, and      During evaluation, the model assigns scores to all
+“Tasks” indicates the number of few-shot relation       candidate answers and ranks them accordingly. A
+link prediction tasks.                                  higher rank for the correct answer indicates better
+                                                        performance. Mean Reciprocal Rank (MRR) and
+F.1.3 Inductive Scenario                                Hits@K are the most commonly used evaluation
+Ali et al. (Ali et al., 2021) constructed a series      metrics, which assess the model’s link prediction
+of datasets for inductive link prediction in NKGs       capabilities from different perspectives.
+                                                   28563
+Table 7: Baseline Datasets for Link Prediction in NKGs in Temporal Scenarios. All statistics are reported from the original
+papers. “Timestamps” indicates the number of recorded time points, and “Time Interval” refers to the minimum temporal
+resolution of the dataset. “N” denotes the proportion of n-ary facts in the dataset.
+
+             Dataset      #Entities    #Timestamps          Time Interval    N (%)     #Train      #Valid      #Test
+             NWIKI         17,481              205             1 year        81.9%     108,397     14,370     15,591
+             NICE          10,860             4,017           24 hours       97.5%     368,868     5,268      46,159
+             Wiki-hy       11,140              507             1 year         9.5%     111,252     13,900     13,926
+             YAGO-hy       10,026              188             1 year         6.9%     51,193      10,973     10,977
+
+Table 8: Baseline Datasets for Few-shot Link Prediction in NKGs. All statistics are reported from the original papers. “E-q”
+and “R-q” indicate the number of entities and roles involved in qualifying role-value pairs, reflecting the complexity of n-ary
+facts in the dataset. “Tasks” refers to the number of few-shot relation link prediction tasks.
+
+              Dataset             #Entities     #Relations         #E-q     #R-q     N (%)   #Tasks         #Facts
+              WikiAnimals        2,925,278            167         396,739    48      49.7%        49    5,964,839
+              WikiCompanies       30,781              164          27,511   127      18.1%       125    1,128,040
+              WD50K-Few           47,156              532          5,460     45      13.6%       126     236,507
+              F-WikiPeople        40,529              237          4,663     75       9.0%        30     319,140
+              F-JF17K             19,721              480          4,928    127      47.6%        52      91,572
+              F-WD50K             43,802              697         10,242     85      13.1%       118     379,653
+
+
+
+F.2.1 Mean Reciprocal Rank (MRR)                                     F.3 Results
+Mean Reciprocal Rank (MRR) is primarily used to                      F.3.1 Temporal Scenario
+evaluate the ranking quality of the correct answer
+                                                                     NE-Net and HypeTKG are specifically designed
+among the prediction results, reflecting the over-
+                                                                     for link prediction in NKGs in temporal scenarios.
+all link prediction performance of the model. The
+                                                                     Table 10 presents their experimental results on the
+calculation formula is as follows:
+                                                                     temporal datasets NWIKI and Wiki-hy, along with
+                            1 ∑ 1                                    several representative baseline models. CEN (Li
+               MRR =                 ,                      (1)      et al., 2022b), TiGRN (Li et al., 2022a), and DE-
+                           |Q| rankq
+                               q∈Q
+                                                                     SimplE (Goel et al., 2020) are typical temporal
+                                                                     link prediction methods for binary facts, capable
+where Q denotes the set of queries, and rankq is
+                                                                     of effectively modeling temporal information in
+the rank of the correct answer in the sorted list
+                                                                     KGs but without considering the qualifier role-
+for query q. The value of MRR ranges from 0 to
+                                                                     value pairs in multi-fact settings. HINGE, RAM,
+1, where a higher value indicates better prediction
+                                                                     and HyTransformer are representative methods for
+performance.
+                                                                     link prediction in NKGs but do not leverage tem-
+F.2.2 Hits@K                                                         poral information in temporal NKGs. The results
+                                                                     demonstrate that NE-Net and HypeTKG achieve
+Hits@K calculates the proportion of queries where
+                                                                     the best performance on the two datasets, signif-
+the correct answer is ranked within the top K, mea-
+                                                                     icantly outperforming both temporal binary fact
+suring the model’s performance at different preci-
+                                                                     modeling methods and non-temporal NKG mod-
+sion levels to meet specific application needs. The
+                                                                     eling methods. For example, NE-Net achieves an
+formula is defined as:
+                                                                     MRR of 0.720 on the NWIKI dataset, considerably
+                        |{q ∈ Q : rankq ≤ K}|                        surpassing other methods, further verifying its ef-
+        Hits@K =                              .             (2)      fectiveness in temporal link prediction in NKGs.
+                                  |Q|
+                                                                     These results indicate that jointly modeling qual-
+   Similar to MRR, Hits@K ranges from 0 to 1,                        ifier role-value pairs and temporal evolution can
+with higher values indicating that the model is                      significantly enhance predictive capability in tem-
+more capable of ranking the correct answer in the                    poral link prediction in NKGs.
+top positions. Common values of K include 1, 3,
+5, and 10, corresponding to different requirements                   F.3.2 Few-shot Scenario
+of prediction accuracy in various application sce-                   HANCL and MetaRH are specifically designed
+narios.                                                              for few-shot link prediction in NKGs.   Ta-
+                                                              28564
+         Table 9: Benchmark datasets for inductive link prediction in NKGs. Statistics are from the original papers.
+
+                                     Train              Validation              Test               Inference
+           Dataset
+                                #Facts     N         #Facts      N        #Facts     N          #Facts     N
+           WD20K(25)            39,819     30.0%     4,252      25.0%      3,453      22.0%       0           0
+           WD20K(100) V1        7,785     100.0%      295      100.0%       364      100.0%     2,667     100.0%
+           WD20K(100) V2        4,146     100.0%      538      100.0%       678      100.0%     4,274     100.0%
+           JF-Ext               3,305      54.0%     1,061      30.0%      1,283      21.0%     5,012      28.1%
+           WIKI-Ext             3,905       2.1%     6,480       2.5%      4,733      2.9%      4,880       6.6%
+           WD-Ext                5,112      1.0%     2,610      3.6%       3,053       2.0%     3,382      6.1%
+
+Table 10: Link prediction results in temporal scenarios. The results on NWIKI and Wiki-hy are from (Hou et al., 2023), (Ding
+et al., 2023).
+
+                                                NWIKI                               Wiki-hy
+                       Method
+                                      MRR      Hits@1 Hits@10           MRR        Hits@1 Hits@10
+                       HINGE          0.217     0.191        0.259      0.543      0.497      0.694
+                       HypE           0.252     0.249        0.257      0.624      0.604      0.658
+                       CEN            0.406     0.302        0.610        -          -          -
+                       DE-SimplE      0.138     0.108        0.191      0.351      0.218      0.640
+                       TiGRN          0.611     0.506        0.811        -          -          -
+                       NE-Net         0.720     0.668        0.802        -          -          -
+                       HypeTKG          -         -            -        0.693      0.642      0.792
+
+
+
+ble 11 presents their experimental results on the               hood information in reasoning graphs. Both BLP
+few-shot datasets WikiAnimals and F-WD50K.                      and CompGCN overlook qualifier role-value pairs
+FSRL (Zhang et al., 2020), FAAN (Sheng et al.,                  in multi-fact settings. The results show that HART
+2020), and MetaR (Chen et al., 2019) are represen-              and MetaNIR achieve competitive results, demon-
+tative few-shot link prediction methods for binary              strating that leveraging qualifier role-value pairs
+facts, capable of learning relational representations           in multi-fact settings is essential for inductive link
+from limited data but neglecting qualifier role-                prediction in NKGs.
+value pairs in multi-fact settings. The results show
+that HANCL and MetaRH achieve the best perfor-                  G Details Applications of Link
+mance on both datasets, significantly outperform-                 Prediction in NKGs
+ing other methods. For instance, HANCL achieves
+                                                                Due to their ability to represent complex semantic
+an MRR of 0.318 on the WikiAnimals dataset,
+                                                                relationships among multiple entities, NKGs have
+showing a substantial improvement over other ap-
+                                                                been widely adopted in knowledge modeling and
+proaches. These results suggest that traditional
+                                                                reasoning tasks across various domains, including
+few-shot learning methods are insufficient for cap-
+                                                                biomedicine, recommender systems, and financial
+turing knowledge in multi-fact settings, while in-
+                                                                technology. This section provides a detailed dis-
+corporating qualifier role-value pairs can effec-
+                                                                cussion of how link prediction in NKGs is applied
+tively enhance reasoning capability and signifi-
+                                                                in these representative scenarios and highlights its
+cantly boost prediction performance.
+                                                                practical value.
+F.3.3 Inductive Scenario                                        G.1 Biomedicine
+QBLP, MetaNIR, and HART are specifically de-                    In the biomedical domain, knowledge often in-
+signed for inductive link prediction in NKGs. Ta-               volves complex multi-entity relationships, such as
+ble 12 shows their experimental results on the                  “a drug treats a disease by targeting a specific
+WD20K(100) V1, WD20K(100) V2, and WD-Ext                        biomarker” or “a gene mutation causes a disease
+datasets. BLP (Chen et al., 2019) is a representa-              within a certain population.” These facts require
+tive inductive link prediction method in the KG do-             modeling of tightly connected semantic entities.
+main, which generates embeddings for unseen enti-                  NKGs enable more expressive and accurate
+ties by encoding textual descriptions, while StarE              knowledge representation by explicitly specifying
+and CompGCN (Vashishth et al., 2019) generate                   the roles of each entity (e.g., drug, target, dis-
+embeddings for unseen entities based on neighbor-               ease, population). On this basis, link prediction
+                                                           28565
+Table 11: Link prediction results in few-shot scenarios. The results on WikiAnimals and F-WD50K are from (Zhang et al.,
+2022b), (Wei et al., 2024).
+
+                                            WikiAnimals                       F-WD50K
+                        Method
+                                    MRR      Hits@1 Hits@10          MRR      Hits@1 Hits@10
+                        StarE       0.265     0.233      0.215       0.102     0.057      0.177
+                        GRAN        0.253     0.199      0.221       0.126     0.077      0.222
+                        FSRL        0.236     0.201      0.230         -         -          -
+                        FAAN        0.270     0.225      0.246       0.116     0.059      0.226
+                        MetaR         -         -          -         0.108     0.064      0.183
+                        HANCL       0.318     0.288      0.258         -         -          -
+                        MetaRH        -         -          -         0.192     0.109      0.340
+
+Table 12: Link prediction results in inductive scenarios. The results on WD20K(100) V1 and V2 are from (Yin et al., 2025),
+and WD-Ext results are from (Wei et al., 2025).
+
+                             WD20K(100) V1                    WD20K(100) V2                     WD-Ext
+       Method
+                     MRR      Hits@1 Hits@10          MRR      Hits@1 Hits@10          MRR     Hits@1 Hits@10
+       BLP           0.057     0.019        0.123     0.039      0.014       0.092       -          -        -
+       CompGCN       0.104     0.057        0.183     0.025      0.007       0.053       -          -        -
+       StarE         0.112     0.061        0.212     0.049      0.019       0.110     0.079      0.021    0.131
+       QBLP          0.107     0.039        0.245     0.066      0.034       0.120       -          -        -
+       HART          0.385     0.294        0.522     0.258      0.176       0.468       -          -        -
+       MetaNIR         -         -            -         -          -           -       0.582      0.433    0.901
+
+
+
+in NKGs facilitates the discovery of novel asso-                tion by encoding multi-faceted facts (e.g., user,
+ciations, such as between drug combinations and                 item, behavior type, time, location), enabling
+indications, thus supporting tasks like drug reposi-            a finer-grained understanding of user behavior.
+tioning and the identification of combination ther-             Link prediction on NKGs can identify users’ po-
+apies. For instance, Wang et al. (Wang et al.,                  tential interests under specific contexts, thereby
+2024b) constructed the MedCKG dataset from clin-                improving recommendation performance. For
+ical data of China Medical University and applied               example, SDK (Liu et al., 2023) models such
+link prediction in NKGs to assist in generating                 multi-entity interactions holistically and signifi-
+personalized treatment plans. Peng et al. (Lever                cantly improves the representation quality of users
+et al., 2019) leveraged graph structures to detect              and items. Moreover, SDK demonstrates en-
+potential n-ary facts in oncology knowledge bases.              hanced generalization in cold-start and sparse-
+Moreover, MULTISCALE (Jia et al., 2019) has                     data settings through multidimensional reason-
+been applied to literature retrieval and fact com-              ing. DOGE (Meng et al., 2025) integrates LLM-
+pletion tasks across oncology and protein trans-                based textual semantics with NKG structural se-
+lation datasets (Chakravarty et al., 2017; Griffith             mantics to enable multimodal recommendation.
+et al., 2017; Consortium, 2019), underscoring the               HKGNN (Zhang et al., 2024a) leverages self-
+broad potential of NKGs in real-world scientific                attention mechanisms to capture access sequences.
+domains.                                                        Collectively, these approaches highlight the advan-
+                                                                tages of NKGs in capturing user behavior seman-
+G.2 Recommender Systems                                         tics, alleviating data sparsity, and enhancing per-
+                                                                sonalized recommendations.
+User behaviors in recommender systems are influ-
+enced by various contextual factors, such as time,
+                                                                G.3 Financial Technology
+location, device, and behavior type. A typical user
+action can be described as “a user browses a prod-              In financial technology, real-world facts often in-
+uct at a certain time, in a specific location, using            volve multiple components, such as “a bank issues
+a certain device.” However, traditional KGs often               a loan to a customer at a specific time for a par-
+model such behaviors as simple triples (e.g., (user,            ticular project,” or “an institution invests in an as-
+buy, item)), which fail to capture these contextual             set in a certain market while facing specific risks.”
+dependencies.                                                   These complex relationships are difficult to model
+   NKGs offer a more comprehensive representa-                  using traditional KGs.
+                                                         28566
+   NKGs allow for accurate representation of each
+component and its role (e.g., lender, borrower, pur-
+pose, risk level), enabling comprehensive model-
+ing of financial interactions. This supports ad-
+vanced analysis tasks such as risk assessment and
+retrieval of similar historical cases, greatly enhanc-
+ing automation in financial data analytics. For ex-
+ample, Hou et al. (Hou et al., 2023) constructed a fi-
+nancial NKG based on real-world transaction data
+and applied link prediction in NKGs to identify
+potentially high-risk loan cases, significantly im-
+proving the effectiveness of risk warning systems.
+Similarly, Engel et al.(Engel et al., 2024) mod-
+eled international trade data with n-ary facts to sup-
+port complex analyses, demonstrating the value of
+NKGs in enhancing supply chain resilience and
+risk management.
+
+
+
+
+                                                    28567
+

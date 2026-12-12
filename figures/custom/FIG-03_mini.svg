@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 104" width="520" height="104" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+      <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B326B" flood-opacity="0.09"/>
+      </filter>
+      <marker id="arrN" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#114B9F"/>
+            </marker><marker id="arrT" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#008080"/>
+            </marker><marker id="arrO" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D95F02"/>
+            </marker>
+    </defs>
+  <rect x="2" y="2" width="516" height="100" rx="14" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.5"/>
+
+  <!-- HINGE -> StarE -> GRAN -->
+  <rect x="14" y="32" width="90" height="40" rx="20" fill="#EAF1FB" stroke="#114B9F" stroke-width="1.6"/>
+  <text x="59" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#0B326B">HINGE</text>
+
+  <line x1="104" y1="52" x2="128" y2="52" stroke="#114B9F" stroke-width="2.0" marker-end="url(#arrN)"/>
+
+  <rect x="134" y="32" width="90" height="40" rx="20" fill="#EAF1FB" stroke="#114B9F" stroke-width="1.6"/>
+  <text x="179" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#0B326B">StarE</text>
+
+  <line x1="224" y1="52" x2="248" y2="52" stroke="#114B9F" stroke-width="2.0" marker-end="url(#arrN)"/>
+
+  <rect x="254" y="32" width="90" height="40" rx="20" fill="#114B9F"/>
+  <text x="299" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">GRAN</text>
+
+  <!-- Branch to MetaNIR (top) & UniHR (bottom) -->
+  <path d="M 344,44 L 362.0,44.0 Q 368.0,44.0 368.0,38.0 L 368.0,34.0 Q 368.0,28.0 374.0,28.0 L 392,28" fill="none" stroke="#008080" stroke-width="2.0" marker-end="url(#arrT)"/>
+  <path d="M 344,60 L 362.0,60.0 Q 368.0,60.0 368.0,66.0 L 368.0,70.0 Q 368.0,76.0 374.0,76.0 L 392,76" fill="none" stroke="#D95F02" stroke-width="2.0" marker-end="url(#arrO)"/>
+
+  <rect x="398" y="10" width="108" height="36" rx="18" fill="#E6F5F4" stroke="#008080" stroke-width="1.8"/>
+  <text x="452" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#008080">MetaNIR</text>
+
+  <rect x="398" y="58" width="108" height="36" rx="18" fill="#FFF6F0" stroke="#D95F02" stroke-width="1.8" stroke-dasharray="4,2"/>
+  <text x="452" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#D95F02">UniHR</text>
+</svg>

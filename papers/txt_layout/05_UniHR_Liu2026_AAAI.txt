@@ -1,0 +1,876 @@
+                                            UniHR: Hierarchical Representation Learning for Unified Knowledge Graph
+                                                                        Link Prediction
+                                                        Zhiqiang Liu1,3 , Yin Hua1,3 , Mingyang Chen4 , Yichi Zhang1,3 , Zhuo Chen1,3 ,
+                                                                                Lei Liang2,3 , Wen Zhang1,3 *
+                                                                                                   1
+                                                                                                 Zhejiang University
+                                                                                                     2
+                                                                                                       Ant Group
+                                                                                   3
+                                                                                     ZJU-Ant Group Joint Lab of Knowledge Graph
+                                                                                                   4
+                                                                                                     Baichuan Inc
+                                                                                        {zhiqiangliu,zhang.wen}@zju.edu.cn
+
+
+
+
+arXiv:2411.07019v8 [cs.CL] 6 Mar 2026
+                                                                    Abstract                                                     Existing Methods                                                 Ours
+                                                                                                                 Nested Fact            Temporal Fact      Hyper-relational Fact    Fermi Prize     Harvard University
+                                          Real-world knowledge graphs (KGs) contain not only stan-            New York                    Oppenheimer
+                                                                                                                                                                  Oppenheimer
+                                                                                                                                                                                                     educated
+                                          dard triple-based facts, but also more complex, heterogeneous                                                                              honored
+                                                                                                                                                                                                        at
+                                                                                                                                                                                                                degree:
+                                                                                                                                                                                       with 1963
+                                          types of facts, such as hyper-relational facts with auxiliary      nationality
+                                                                                                                                imply
+                                                                                                                                                 honored
+                                                                                                                                                                educated at                                     bachelor
+                                                                                                                                                                                                                 major:
+                                                                                                                                                   with          degree: bachelor
+                                          key-value pairs, temporal facts with additional timestamps,                                     1963                   major: chemistry
+                                                                                                                                                                                               Oppenheimer chemistry
+                                                                                                                                                                                     nationality
+                                                                                                                                                                                                         born in
+                                          and nested facts that imply relationships between facts. These              born in
+                                                                                                                                           Fermi
+                                                                                                                                                                                        US
+                                                                                                                                                                   Harvard                                        New
+                                          richer forms of representation have attracted significant at-      Oppenheimer        US         Prize                  University
+                                                                                                                                                                                                  imply
+                                                                                                                                                                                                                  York
+                                          tention due to their enhanced expressiveness and capacity                        Artificial Divided Fact Types                                       KG in reality
+
+                                                                                                                                                                                    Unified
+                                                                                                               NKG Form            TKG Form            HKG Form                                     Hierarchical Form
+                                          to model complex semantics in real-world scenarios. How-           NKG-specific Model TKG-specific Model HKG-specific Model                         Representation Learning
+                                          ever, most existing studies suffer from two main limitations:
+                                                                                                                                                                                                Training and Inference
+                                          (1) they typically focus on modeling only specific types of            Separate KG Model and Training ！
+                                          facts, thus making it difficult to generalize to real-world
+                                          scenarios with multiple fact types; and (2) they struggle to      Figure 1: Comparison between the existing link prediction
+                                          achieve generalizable hierarchical (inter-fact and intra-fact)    methods for specific beyond-triple KGs and our unified
+                                          modeling due to the complexity of these representations. To       methods for more realistic KGs with multiple fact types.
+                                          overcome these limitations, we propose UniHR, a Unified
+                                          Hierarchical Representation learning framework, which con-
+                                          sists of a learning-optimized Hierarchical Data Represen-         usually incorporate not only standard triple-based facts, but
+                                          tation (HiDR) module and a unified Hierarchical Structure         also more complex and heterogeneous types of facts such as
+                                          Learning (HiSL) module. The HiDR module unifies hyper-            hyper-relational, temporal and nested facts.
+                                          relational KGs, temporal KGs, and nested factual KGs into            Despite the simplicity of triple-based representation (i.e.,
+                                          triple-based representations. Then HiSL incorporates intra-       (head, relation, tail)), such forms struggle to capture the
+                                          fact and inter-fact message passing, focusing on enhancing
+                                          both semantic information within individual facts and enrich-
+                                                                                                            complexity of real-world facts, e.g., “Oppenheimer is edu-
+                                          ing the structural information between facts. To go beyond the    cated at Harvard University for a bachelor degree in chem-
+                                          unified method itself, we further explore the potential of uni-   istry”. Consequently, recent studies (Xiong et al. 2023b)
+                                          fied representation in complex real-world scenarios. Exten-       have focused on semantically richer beyond-triple facts, in-
+                                          sive experiments on 9 datasets across 5 types of KGs demon-       cluding: hyper-relational fact ((Oppenheimer, educated at,
+                                          strate the effectiveness of UniHR and highlight the strong po-    Harvard University), degree: bachelor, major: chemistry),
+                                          tential of unified representations.                               temporal fact (Oppenheimer, honored with, Fermi Prize,
+                                                                                                            1963), nested fact ((Oppenheimer, born in, New York), imply,
+                                        Code — https://github.com/zjukg/UniHR                               (Oppenheimer, nationality, The United States)). These fact
+                                                                                                            types allow for expression of complex semantics and reve-
+                                                                                                            lation of relationships between facts. Thus in recent years,
+                                                                Introduction                                Hyper-relational KGs (HKG) (Luo et al. 2023), Temporal
+                                        Real-world large-scale knowledge graphs (KGs) such as               KGs (TKG) (Zhang et al. 2025b), and Nested factual KGs
+                                        Wikidata (Vrandečić and Krötzsch 2014) and DBpe-                 (NKG) (Li et al. 2025a) attract wide research interests.
+                                        dia (Lehmann et al. 2015) have been widely applied in many             As shown in Figure 1, we find that existing research
+                                        areas including question answering (Kaiser, Saha Roy, and           mainly suffers from two major limitations: (1) They fail to
+                                        Weikum 2021) and natural language processing (Annervaz,             reflect real-world scenarios with multiple heterogeneous
+                                        Chowdhury, and Dukkipati 2018; Liu et al. 2025a). To faith-         fact types (Xiong et al. 2023b), instead artificially divid-
+                                        fully represent complex real-world knowledge, these KGs             ing and only modeling a single KG type; (2) Earlier triple-
+                                            * Corresponding author.                                         based studies (Chen et al. 2021) have demonstrated the ef-
+                                        Copyright © 2026, Association for the Advancement of Artificial     fectiveness of hierarchical fact semantic modeling (inter-
+                                        Intelligence (www.aaai.org). All rights reserved.                   fact and intra-fact). But due to the complexity of beyond-
+triple representations, they struggle to achieve comprehen-       Link Prediction on Hyper-relational KG. A hyper-
+sive hierarchical semantic modeling, even generalizing            relational KG (HKG) GHKG = {V, R, F } consists of hyper-
+to other fact types. Specifically, for HKGs, StarE (Galkin        relational facts (H-Facts) F, denoted as F ={((h, r, t),
+et al. 2020) customizes GNN to enhance inter-fact inter-          {(ki : vi )}m
+                                                                              i=1 )| h, t, vi ∈ V, r, ki ∈ R}. Typically,       we re-
+                                                                                                                              m
+actions, while GRAN (Wang et al. 2021) designs attention          fer to (h, r, t) as the main triple and {(ki : vi )}i=1 as m
+variants with edge-bias to capture intra-fact heterogeneity.      auxiliary key-value pairs. Link prediction on HKGs aims
+For NKGs, NestE (Xiong et al. 2024) et al. NKG methods            to predict entities in the main triple or the key-value pairs.
+connect bi-level facts and only score intra-fact semantics.       Symbolically, the aim is to predict the missing element,
+For TKGs, either by explicitly incorporating temporal in-         denoted as ‘?’ for queries ((h, r, t), (k1 : v1 ), . . . (ki : ?)),
+formation into the score function like GeomE+ (Xu et al.          ((?, r, t), {(ki :vi )}m                               m
+                                                                                         i=1 ) or ((h, r, ?), {(ki :vi )}i=1 ).
+2023), or by unfolding entity neighborhood subgraphs along
+temporal chain and capturing inter-fact semantics to model        Link Prediction on Nested Factual KG. A nested factual
+temporal information like ECEformer (Fang et al. 2024). Al-       KG (NKG) can be represented as GNKG = {V, R, F , R̂, F̂},
+though advanced methods like HAHE (Luo et al. 2023) be-           which is composed of two levels of facts, called atomic facts
+gin to capture hierarchical semantics for HKGs, their het-        and nested facts. F = {(h, r, t) |h, t ∈ V, r ∈ R} is the set of
+erogeneity in representation limits their scalability to other    atomic facts, where V is a set of atomic entities and R is a set
+fact types. Therefore, establishing a unified hierarchical        of atomic relations. F̂ = {(Fi , r̂, Fj ) | Fi , Fj ∈ F, r̂ ∈ R̂}
+representation learning method for real-world KG with             is the set of nested facts, where R̂ denotes nested relations.
+multiple fact types is worth investigating.                       We refer to the link prediction on atomic facts as Base Link
+   To fill this research gap, we propose UniHR, a Unified         Prediction, and the link prediction on nested facts as Triple
+Hierarchical Representation learning framework, which in-         Prediction. For base link prediction, given a query (h, r, ?)
+cludes a Hierarchical Data Representation (HiDR) module           or (?, r, t), the aim is to predict missing atomic entity ‘?’
+and a Hierarchical Structure Learning (HiSL) module. HiDR         from V. For triple prediction, given a query (?, r̂, Fj ) or
+module standardizes hyper-relational facts, nested factual        (Fi , r̂, ?), the aim is to predict atomic fact ‘?’ from F.
+facts, and temporal facts into the form of triples without        Link Prediction on Temporal KG. A temporal KG
+loss of information. Furthermore, HiSL module captures lo-        (TKG) GTKG = {V, R, F, T } is composed of quadruple-
+cal semantic information during intra-fact message passing        based facts, represented as F = {(h, r, t, [τb , τe ])|h, t ∈ V,
+and then utilizes inter-fact message passing to enrich the        r ∈ R, τb , τe ∈ T }, where τb is the begin time, τe is the end
+global structure information to obtain better node embed-         time, V is the set of entities, R is the set of relations and T
+dings based on HiDR form. Finally, the updated embeddings         is the set of timestamps. The link prediction on TKGs aims
+are fed into decoders for link prediction. Apart from the uni-    to predict missing entities ‘?’ in V for two types of queries
+fication of method itself, UniHR’s unified representation en-     (?, r, t, [τb , τe ]) or (h, r, ?, [τb , τe ]).
+ables flexible extensions. Unlike previous KG-specific mod-
+els, UniHR accommodates more complex scenarios, such as                                  Related Works
+compositional knowledge graphs, multi-task learning, and
+joint training on hybrid facts, thereby paving the way for        Link Prediction on Hyper-relational Knowledge Graph.
+pre-trained models across diverse KG types. Our contribu-         Early HKG methods typically focus on modeling either local
+tions can be summarized as follows.                               or global information. Galkin et al. (2020) customize StarE
+                                                                  based on CompGCN (Vashishth et al. 2019) for H-Facts
+ • We emphasize the value of investigating unified KG rep-        to capture global structure information among H-Facts,
+   resentation learning method, including unified symbolic        demonstrating the importance of structure information in
+   representation and unfied learning for different KGs.          HKGs. GRAN (Wang et al. 2021) with edge-aware bias in
+ • To our knowledge, we propose the first unified KG rep-         attention (Vaswani et al. 2017) layer, HyNT (Chung, Lee,
+   resentation learning framework UniHR, across different         and Whang 2023) with qualifier-aware encoder, and ShrinkE
+   types of KGs, including a hierarchical data representation     with relation-specific box (Xiong et al. 2023a) all focus on
+   module and a hierarchical structure learning module.           modeling intra-fact semantic information. Recent advanced
+                                                                  methods aim to comprehensively capture both inter-fact
+ • We conduct link prediction experiments on 9 datasets           and intra-fact information. For example, HAHE (Luo et al.
+   across 5 types of KGs. Compared to KG-specific meth-           2023) employs dual-graph attention and edge-aware bias in
+   ods, UniHR achieves the best or competitive results, ver-      the transformer attention layer for hierarchical modeling,
+   ifying strong generalization capability.                       achieving significant performance improvements. Similarly,
+                                                                  HyperSAT (Wang, Chen, and Zhang 2025) accomplishes
+                      Preliminaries                               this through a combination of graph sampling and a key-
+                                                                  value joint attention mechanism. We consider hierarchical
+Link Prediction on Triple-based KG. A triple-based KG             modeling of KGs to be a promising direction, existing ap-
+GKG = {V, R, F } represents facts as triples, denoted as          proaches are customized for HKG form and difficult to gen-
+F ={(h, r, t) |h, t ∈ V, r ∈ R}, where V is the set of entities   eralize to other types of facts.
+and R is the set of relations. The link prediction on triple-
+based KGs involves answering a query (h, r, ?) or (?, r, t),      Link Prediction on Nested Factual Knowledge Graph.
+where the missing element ‘?’ is an entity in V.                  Chung et al. (Chung and Whang 2023) are the first to in-
+ Node                                                           fact-level   Relation                                                           fact-level                                 fact-level                                   fact-level
+                                                                                                                                                                                 R                                       R
+   atomic       relation        fact                  f                         atomic       connected            nested               f                                𝒇𝟏            𝒇𝟐                           𝒇𝟏             𝒇𝟐
+                                                                                                                           begin            end
+                     atomic-level                              a                                   atomic-level
+                v                                                                     [𝒕𝒃 , 𝒕𝒆 ]
+            a                                                 atomic-level                                                                  atomic-level                              atomic-level                                atomic-level
+     h      r          t                         𝒆𝒓                               h      r           t                      𝒕𝒃         𝒆𝒓                                   𝒕𝟏        𝒓𝟐 𝒕𝟐                   𝒕𝟏
+                                                                                                                                                                                                                                  𝒆𝒓𝟐
+                                                                v                                                                                 𝒕𝒆                   𝒓𝟏                                          𝒆𝒓𝟏
+                                                                                                                                                                                                                                         𝒕𝟐
+                                         h                t                                                                 h               t                     𝒉𝟏             𝒉𝟐                      𝒉𝟏
+                                             r                                                                                     r                                                               NKG
+                                                                                                                                                                                                                             𝒉𝟐
+            HKG                                                                          TKG
+
+    !$%&                                                                      !$%&                                                                            !$%&
+   ℱ!"#  = { ℎ, 𝑟, 𝑡 , 𝑓, 𝑎, 𝑣 , 𝑓, ℎ𝑎𝑠 𝑟𝑒𝑙𝑎𝑡𝑖𝑜𝑛, 𝑒%                         ℱ'"#  = { 𝑓, ℎ𝑎𝑠 ℎ𝑒𝑎𝑑 𝑒𝑛𝑡𝑖𝑡𝑦, ℎ , 𝑓, ℎ𝑎𝑠 𝑡𝑎𝑖𝑙 𝑒𝑛𝑡𝑖𝑡𝑦, 𝑡                         ℱ("#  = { 𝑓( , ℎ𝑎𝑠 𝑟𝑒𝑙𝑎𝑡𝑖𝑜𝑛, 𝑒%% , 𝑓( , ℎ𝑎𝑠 ℎ𝑒𝑎𝑑 𝑒𝑛𝑡𝑖𝑡𝑦, ℎ( ,
+     𝑓, ℎ𝑎𝑠 ℎ𝑒𝑎𝑑 𝑒𝑛𝑡𝑖𝑡𝑦, ℎ , 𝑓, ℎ𝑎𝑠 𝑡𝑎𝑖𝑙 𝑒𝑛𝑡𝑖𝑡𝑦, 𝑡 }                         𝑓, ℎ𝑎𝑠 𝑟𝑒𝑙𝑎𝑡𝑖𝑜𝑛, 𝑒% , 𝑓, 𝑏𝑒𝑔𝑖𝑛, 𝑡& , 𝑓, 𝑒𝑛𝑑, 𝑡' , ℎ, 𝑟, 𝑡 }                       𝑓( , ℎ𝑎𝑠 𝑡𝑎𝑖𝑙 𝑒𝑛𝑡𝑖𝑡𝑦, 𝑡( , ℎ( , 𝑟( , 𝑡( |𝑖 = 1,2} ∪ { 𝑓) , 𝑅, 𝑓* }
+
+                    Figure 2: Diverse beyond-triple facts are translated into the hierarchical data representation (HiDR) form.
+
+troduce nested facts to model relationships between facts,                                                                 Representation module (HiDR), which is optimized for rep-
+and also propose BiVE which bridges semantics between                                                                      resentation learning.
+atomic facts and fact nodes via a simple MLP and scores                                                                       Unlike existing triple-based systems (Ali et al. 2022) in-
+both atomic facts and nested facts using quaternion-based                                                                  cluding RDF (triple) reification, RDF-star and labeled RDF
+KGE scoring functions like QuatE (Zhang et al. 2019) or                                                                    representation techniques, we constrain “triple” to serve as
+BiQUE (Guo and Kok 2021). Based on BiVE, NestE (Xiong                                                                      the basic units of HiDR form, and split “nodes” and “rela-
+et al. 2024) represents fact nodes using a 1 × 3 embedding                                                                 tions” into three types respectively, making it more suitable
+matrix and the nested relations as a 3 × 3 matrix to avoid in-                                                             for graph representation learning. Meanwhile, “triple” form
+formation loss. GRADATE (Li et al. 2025a) enhances entity                                                                  makes HiDR could continuously benefit from the model de-
+and fact representation learning by mining latent intra-fact                                                               velopments of triple-based KGs, which is the most active
+semantics. However, due to the complexity of NKG repre-                                                                    area of research for link prediction over KGs.
+sentations, existing methods have so far primarily focused                                                                    As shown in Figure 2, we denote the entities in origi-
+on capturing intra-fact semantic information.                                                                              nal KGs as atomic nodes and abstract fact nodes for HKGs
+                                                                                                                           and TKGs lacking a designated fact node. To facilitate
+Link Prediction on Temporal Knowledge Graph. Re-
+                                                                                                                           the interaction between fact nodes and relations explic-
+cent studies on TKG representation learning have mainly
+                                                                                                                           itly, we incorporate relation nodes into the graph, repre-
+focused on designing elegant time-aware modules to en-
+                                                                                                                           sented as er for each relation r. To facilitate direct ac-
+hance representation capability. Advanced models like TGe-
+                                                                                                                           cess of fact nodes to the relevant atomic nodes during
+omE+ (Xu et al. 2023) improve the modeling of local se-
+                                                                                                                           message passing, we also introduce three connected re-
+mantics in TKGs through 4th-order tensor factorization and
+                                                                                                                           lations: has relation, has head entity and has tail en-
+linear temporal regularization. Similarly, HGE (Pan et al.
+                                                                                                                           tity, which establish directly connections between atomic
+2024) and 5EL (Zhang et al. 2025b) enhance the expressive-
+                                                                                                                           nodes and fact nodes. Ultimately, we denote the (main)
+ness of temporal spaces by introducing geometric spaces. In
+                                                                                                                           triple (h, r, t) in original fact as three connected facts:
+contrast, ECEformer (Fang et al. 2024) captures only inter-
+                                                                                                                           (f, has relation, er ) , (f, has head entity, h) , (f, has tail
+fact semantics by unfolding entity neighborhood subgraphs
+                                                                                                                           entity, t), and an atomic fact (h, r, t), where f is fact node.
+along the temporal chain to model temporal information.
+                                                                                                                           Formally, the definition of HiDR form is as follows:
+However, TKG representation learning methods that can
+simultaneously capture both intra-fact temporal semantics                                                                  Definition 1. Hierarchical Data Representation (HiDR): A
+and global structural information remain largely unexplored.                                                               KG represented as the HiDR form is denoted as G HiDR =
+UniHR achieves this by regarding timestamps as nodes and                                                                   {V HiDR , RHiDR , F HiDR }, where V HiDR = Va ∪Vr ∪Vf is a joint
+directly employing hierarchical message passing.                                                                           set of atomic node set (Va ), relation node set (Vr ), fact node
+                                                                                                                           set (Vf ). RHiDR = Ra ∪ Rn ∪ Rc is a joint set of atomic re-
+                                       Methodology                                                                         lation set (Ra ), nested relation set (Rn ), connected relation
+In this section, we introduce UniHR, a Unified Hierarchical                                                                set Rc ={has relation, has head entity, has tail entity}.
+Representation learning framework, which includes a                                                                        The fact set F HiDR = Fa ∪ Fc ∪ Fn is jointly composed of
+Hierarchical Data Representation (HiDR) module and a                                                                       three types of triple-based facts: atomic facts (Fa ), con-
+Hierarchical Structure Learning (HiSL) module. Our work-                                                                   nected facts (Fc ) and nested facts (Fn ), where Fa = {(v1 , r,
+flow includes the following three steps: (1) Given a KG G                                                                  v2 )| v1 , v2 ∈ Va , r ∈ Ra }, Fc = {(v1 , r, v2 )| v1 ∈ Vf , r ∈
+of any type, we represent it into HiDR form G HiDR . (2) The                                                               Rc , v2 ∈ Va }, Fn = {(v1 , r, v2 )| v1 , v2 ∈ Vf , r ∈ Rn }.
+G HiDR will be encoded by HiSL module to enhance the se-                                                                      Next, we introduce how to transform different types of
+mantic information within individual facts and structural in-                                                              beyond-triple KGs into HiDR form.
+formation between facts on the whole graph. (3) In the phase                                                               For HKGs, we regard the key-value pairs as complemen-
+of decoding, the updated node and edge embeddings are se-                                                                  tary information for facts. Thus, we translate the H-Facts
+rialized and fed into the transformer to optimize the model.                                                               FHKG ={((h, r, t), {(ki : vi )}m    i=1 } into the HiDR form that
+                                                                                                                             HiDR               HiDR
+                                                                                                                           GHKG    = {V, R, FHKG     } following the definition, where Fc =
+Hierarchical Data Representation                                                                                           {(f, has relation, er ), (f, has head entity, h), (f, has tail
+To overcome the limitations of beyond-triple representations                                                               entity, t), (f, k1 , v1 ), . . . , (f, km , vm )}, Fa ={(h, r, t) |((h,
+in hierarchical modeling, we introduce a Hierarchical Data                                                                 r, t), {(ki : vi )}m
+                                                                                                                                              i=1 ) ∈ FHKG )} and Fn = ∅.
+  Fermi Prize        Harvard University                                                                                                                                         Node
+                                                                      fact-level                                                         𝒢 !"#$
+                                                                                      intra-fact subgraph                                                      forward            atomic
+                                                                                                                       𝛼!,#                                     reverse
+                    educated                                                                                                                                                       relation
+                       at                                                                         Aggregation
+  honored                                                                                                                                                                          fact
+                                  degree:                                                                          f
+    with 1963                                                                                                                                                                      arbitrary
+                                 bachelor
+                                                                                      𝛼$,#
+                                   major:                                                          𝛼%!,#                                                                        Relation
+                Oppenheimer      chemistry                          atomic-level                                              v
+  nationality                                                                                                                                                                      atomic
+                              born in                                                                         𝒆𝒓       𝛼&,#                          Aggregation
+      US
+                                                                                                                                                                                   connected
+                                    New
+                  imply                                                                       h                    t                                                               nested
+                                    York                                     𝒢 !"#$
+                                                                                                                                                                                   arbitrary
+           KG in reality
+
+                                                                                                                                                                   Sequence
+      Multiple KGs with                      Hierarchical Data   Node Embedding         intra-fact message passing                inter-fact message passing                  Transformer
+   Heterogenous Fact Types                    Representation      Initialization                                                                                                Decoder
+                                                                                                           Hierarchical Structure Learning
+
+                    Figure 3: The overview of UniHR, including HiSL module for intra-fact and inter-fact message passing.
+
+For NKGs, HiDR can naturally represent the hierarchical                                           facts by utilizing the embedding of (main) triple:
+facts, so we translate the atomic facts FNKG = {(hi , ri , ti )}
+                                                                                                                                   hf = fm ([hh ; hr ; ht ]),                                 (1)
+and the nested facts F̂NKG = {((h1 , r1 , t1 ), R, (h2 , r2 , t2 ))|
+(hi , ri , ti ) ∈ FNKG } into the form of HiDR that GNKG HiDR
+                                                               = {V,                              where (h, r, t) ∈ Fa , fm : R3d → Rd is a 1-layer MLP,
+       HiDR
+R, FNKG } following the definition, where Fa = {(hi , ri , ti )|                                  [·; ·] is the concatenation, hh , ht ⊆ Ha , hr ⊆ Hr denote
+                                                                                                  (main) triple embedding. Therefore, the initialization of rela-
+(hi , ri , ti ) ∈ FNKG }, Fc ={(fi , has head entity, hi ), (fi ,
+                                                                                                  tion nodes and fact nodes is sufficiently parameter-efficient.
+has tail entity, ti ), (fi , has relation, eri )|fi = (hi , ri , ti ) ∈                               For numerical atomic nodes, namely timestamps in tem-
+FNKG } and Fn ={(f1 , R, f2 )|fi ∈ FNKG }.                                                        poral knowledge graphs, we encode the timestamp τ into
+For TKGs, we regard the TKG as a special HKG, and                                                 an embedding with Time2Vec (Kazemi et al. 2019): hτ =
+convert timestamps to auxiliary key-value pairs in HKGs                                           ωp sin (fp (τ ))+fnp (τ ), where fp : R1 → Rd and fnp :R1 →
+by adding two special atomic relations: begin and end,
+                                                                                                  Rd are both 1-layer linear layers as periodic and non-
+regarding timestamps as special numerical atomic nodes.
+                                                                                                  periodic functions, and ωp ∈ R1 is a learnable parameter
+Thus, we firstly translate the temporal facts in TKGs
+                                                     HKG                                          for scaling the periodic features.
+FTKG = {(h, r, t, [τb , τe ])} into H-Facts form FTKG      = {(h, r,
+t, begin:τb , end:τe )}. Then according to the previous trans-                                    Intra-fact Message Passing. In this stage, massage pass-
+formation in HKG, it can be translated into the HiDR form                                         ing is conducted for fact nodes. Given a fact node fk ∈ Vf ,
+         HiDR             HiDR                                                                    we construct its constituent elements, i.e., one-hop neigh-
+that GTKG       ={V, R, FTKG   } following the definition, where
+                                                     HKG
+Fa = {(h, r, t) | (h, r, t, begin: τb , end:τe ) ∈ FTKG    }, Fc =                                bors, as the node set Vk = {v ∈ Nfk | v ∈ Va ∪ Vr }, where
+{(f, has relation, er ), (f, has head entity, h), (f, has tail                                    Nfk is the set of one-hop neighbors of fact node fk . Then we
+entity, t), (f, begin, τb ), (f, end, τe ) | f = (h, r, t, begin: τb ,                            retain the edges directly connected to fact node fk , thereby
+                  HKG                                                                             constructing a subgraph Gk = {Vk , Rk , Fk } ⊆ G HiDR . For
+end: τe ) ∈ FTKG      } and Fn = ∅.
+                                                                                                  this subgraph, we employ the graph attention to aggregate
+   In summary, HiDR serves as a module that dynamically                                           local information, computing the attention score αi,j be-
+transforms the original data into a unified representation                                        tween node i ∈ Vk and its neighbor j. The formula for cal-
+optimized for the model, without altering the storage for-                                        culating αi,j in the l-th layer is as follows:
+mat of the original data. Moreover, from the perspective of
+graph learning, it fully preserves the semantics of the origi-                                                   l                    exp(Wl (σ (Winl
+                                                                                                                                                      hli +Wout
+                                                                                                                                                             l
+                                                                                                                                                                hlj )))
+                                                                                                                αi,j =                                                ,                 (2)
+nal knowledge graphs without any loss of information.                                                                                   exp W σ Win hi +Wout hlj ′
+                                                                                                                                                      l    l   l
+                                                                                                                                  P           l
+                                                                                                                              j ′ ∈Ni
+
+
+Hierarchical Structure Learning                                                                   where hli , hlj ∈ Rd represent the embeddings of node i and
+                                                                                                  its neighbor j in l-th layer. And there are three learnable
+It’s evident that HiDR form introduces many additional rela-                                                            l      l
+                                                                                                  weight matrices Win      , Wout ∈ Rd×d and Wl ∈ Rd . We
+tion nodes and fact nodes. To avoid significantly increasing
+                                                                                                  choose LeakyReLU as activation function σ. Then, the up-
+the model’s training parameters while fully capturing the hi-
+                                                                                                  dated node embeddings are obtained by aggregating the in-
+erarchy of HiDR form, we design a Hierarchical Structure
+                                                                                                  formation of neighbors according to the attention scores:
+Learning module, abbreviated as HiSL shown in Figure 3.
+                                                                                                                   hli = hli +
+                                                                                                                                P l       l
+                                                                                                                                  αi,j · Wout hlj .         (3)
+Representation Initialization. We first initialize the em-                                                                                    j∈Ni
+                                                 HiDR
+bedding matrices Ha ∈ R|Va |×d and E ∈ R|R |×d for                                                Inter-fact Message Passing. At this stage, message pass-
+atomic nodes and all relation edges. Then we also initialize                                      ing is conducted on the whole graph G HiDR . Specifically, we
+the embedding of relation node Hr ∈ R|Vr |×d , which can                                          use a non-parametric aggregation operator ϕ (·) :Rd × Rd →
+be transformed from the relation edge r with a projection                                         Rd to obtain messages from neighbouring nodes and edges.
+matrix Wr ∈ Rd×d : Hr = Ea · Wr , where Ea ⊆ E is the                                             We employ the circular-correlation operator, defined as:
+atomic relation embeddings. Then we initialize the fact node                                                                                         
+embeddings Hf to explicitly capture key information within                                               ϕ (hj , er ) = hj ⋆ er = F−1 (Fhj ) ⊙ (Fer ) , (4)
+                                                                       WikiPeople                                                 WD50K
+  Model                                               subject/object                  all entities               subject/object              all entities
+                                                 MRR     H@1      H@10        MRR       H@1          H@10    MRR     H@1     H@10    MRR       H@1          H@10
+  NaLP (Guan et al. 2019)                        0.356   0.271    0.499       0.360     0.275        0.503   0.230   0.170   0.347   0.251     0.187        0.375
+  StarE (Galkin et al. 2020)                     0.458   0.364    0.611         -         -            -     0.309   0.234   0.452     -         -            -
+  GRAN (Wang et al. 2021)                        0.477   0.408    0.596       0.480     0.411        0.599   0.329   0.259   0.465   0.363     0.294        0.493
+  tNaLP (Guan et al. 2023)                       0.358   0.288    0.486       0.361     0.290        0.490   0.221   0.163   0.331   0.243     0.182        0.360
+  HyNT (Chung, Lee, and Whang 2023)              0.479   0.411    0.601       0.478     0.409        0.601   0.328   0.256   0.468   0.356     0.285        0.493
+  ShrinkE (Xiong et al. 2023a)                   0.485   0.431    0.601         -         -            -     0.345   0.275   0.482     -         -            -
+  HAHE∗ (Luo et al. 2023)                        0.498   0.418    0.610       0.497     0.421        0.614   0.343   0.269   0.484   0.378     0.306        0.515
+  NYLON∗ (Yu, Yang, and Yang 2024)               0.385   0.299    0.527       0.384     0.300        0.520   0.326   0.262   0.446   0.291     0.226        0.414
+  HyperSAT (Wang, Chen, and Zhang 2025)          0.493   0.427    0.610       0.496     0.430        0.613   0.345   0.270   0.489   0.380     0.306        0.520
+  UniHR                                          0.496   0.419    0.619       0.496     0.420        0.621   0.348   0.278   0.482   0.382     0.313        0.517
+
+     Table 1: Results on HKG datasets, ∗ are reproduced by us and others are taken from (Wang, Chen, and Zhang 2025).
+
+where F and F−1 denote the discrete fourier transform                                                                Experiment
+(DFT) matrix and its inverse matrix, and the ⊙ is the
+element-wise product. In order to fully capture the graph’s
+                                                                                      Experiment Settings
+heterogeneity, we classify edges along two dimensions:                                Datasets. For HKGs, we use WikiPeople (Guan et al.
+direction λ(r) ∈ {f orward, reverse} and type τ (r) ∈                                 2019) and WD50K (Wang et al. 2021). For NKGs, we se-
+{connected relation, atomic relation, nested relation}                                lect FBH, FBHE and DBHE (Chung and Whang 2023).
+and adopt two relation-specific learnable parameters Wλ(r)                            For TKGs, we use wikidata12k (Dasgupta, Ray, and Taluk-
+∈ Rd×d and ωτ (r) ∈ R1 for fine-grained aggregation:                                  dar 2018). To further evaluate the potential of the unified
+                                                                                      representation, we further introduce hyper-relational TKG
+                                
+                                                                                      datasets WIKI-hy and YAGO-hy (Ding et al. 2024).
+ hl+1
+                                                   
+                        σ ωτl (r) Wλ(r)
+                                   l
+                                        ϕ hlj , elr + Wself
+                                                       l
+                                                            hli , (5)
+             P
+  i   =
+          (r,j)∈N (i)
+                                                                                      Evaluation Metric. We use the MR (Mean Rank), MRR
+       l                                                                              (Mean Reciprocal Rank) and Hits@K (K=1,3,10) as our
+where Wself ∈ Rd×d , σ is a sigmoid function and N (i) is
+                                                                                      evaluation metrics. We abbreviate ‘Hits@K’ as ‘H@K’ and
+a set of immediate neighbors of i for its outgoing edges r.                           employ filtering settings (Bordes et al. 2013) during the eval-
+We utilize ϕ (·) to combine the information from edge r and                           uation to eliminate existing facts in the dataset. It is worth
+node j, and then passes it to node i for update. Meanwhile,                                                                           m
+                                                                                      noting that for the query ((h, r, ?), (ki : vi )i=1 ) in HKGs,
+we update the relation representation as: el+1
+                                            r
+                                                    l
+                                               = Wrel  elr .                          there are two evaluation filtering settings in existing models:
+   Through Intra-fact and Inter-fact two-stage message pass-                                                                                       m
+                                                                                      one that filters out facts satisfying ((h, r, ?), (ki : vi )i=1 )
+ing, nodes can fully capture both local semantic and global                           and another that filters out facts satisfying only (h, r, ?) in
+structural information. Moreover, the number of training                              the training set. Similarly, the difference in filtering settings
+parameters does not increase with the scale of the graph,                             of TKG occurs in timestamp. In this paper, we adopt the
+thereby effectively adapting to the HiDR form.                                        strict filtering setting of the former. To ensure fair compar-
+                                                                                      ison, for HKG we utilize the results of HyperSAT (Wang,
+Link Prediction Decoder                                                               Chen, and Zhang 2025) with the same settings as ours. For
+                                                                                      TKG, we thoroughly review the original code of our base-
+Since the query varies across different settings, we use the
+                                                                                      lines and reproduce the results of some methods.
+transformer (Vaswani et al. 2017) as the decoder with mask
+pattern. Specifically, we serialize the updated node and edge                         Baselines. For HKG, we compare with NaLP (Guan et al.
+embeddings into a sequence of fact embeddings, mask the                               2019), StarE (Galkin et al. 2020), GRAN (Wang et al.
+elements to be predicted in facts with the [M ] token as the                          2021), tNaLP (Guan et al. 2023), HyNT (Chung, Lee, and
+input. Finally, we obtain the embedding of output [M ] in                             Whang 2023), ShrinkE (Xiong et al. 2023a), HAHE (Luo
+the last layer to measure the plausibility of the fact, denoted                       et al. 2023), NYLON (Yu, Yang, and Yang 2024) and
+as hpre , and calculate the probability distribution of candi-                        HyperSAT (Wang, Chen, and Zhang 2025). For NKG,
+dates, followed by training it using the cross-entropy loss:                          QuatE (Zhang et al. 2019), BiQUE (Guo and Kok 2021),
+                              |R|+|V|
+                                                                                      BiVE (Chung and Whang 2023), NestE (Xiong et al. 2024),
+                                X                                                     HOKE (Pirrò 2025) and GRADATE (Li et al. 2025a) are
+                        L=              yt log Pt ,                     (6)           chosen as baselines. For TKG, we compare against follow-
+                                t=0                                                   ing methods: ATiSE (Xu et al. 2019), TGeomE+ (Xu et al.
+                                                                                      2023), HGE (Pan et al. 2024), DuaTHP (Chen et al. 2025),
+where P = Softmax f (hpre ) [E; H]⊤ ∈ R|R|+|V| rep-
+                                           
+                                                                                      ECEformer (Fang et al. 2024) and 5EL (Zhang et al. 2025b).
+resents the confidence scores of all candidates, f : Rd → Rd
+is a 1-layer MLP, and [E; H] ∈ R(|R|+|V|)×d is the embed-                             Implementation details. All experiments are conducted
+ding matrix of all candidate edges or nodes. The Pt and yt                            on a single Nvidia 80G A800 GPU and implemented with
+are probability and ground truth of the t-th candidate.                               PyTorch. For base link prediction on NKGs, we also use
+                                      FBH                DBHE                       FBH                            FBHE                           DBHE
+  Model                           MRR      H@10       MRR        H@10       MR      MRR     H@10          MR       MRR      H@10         MR        MRR     H@10
+                                          Base link prediction                                              Triple prediction
+  QuatE (Zhang et al. 2019)       0.354     0.581     0.264      0.440   145603.8   0.103   0.114    94684.4       0.101    0.209       26485.0    0.157   0.179
+  BiQUE (Guo and Kok 2021)        0.356     0.583     0.274      0.446   81687.5    0.104   0.115    61015.2       0.135    0.205       19079.4    0.163   0.185
+  BiVE (Chung and Whang 2023)     0.370     0.607     0.274      0.422     6.20     0.855   0.941      8.35        0.711    0.866         3.63     0.687   0.958
+  NestE (Xiong et al. 2024)       0.371     0.608     0.289      0.443     3.34     0.922   0.982      3.05        0.851    0.962         2.07     0.862   0.984
+  HOKE (Pirrò 2025)                -         -         -          -       3.06     0.719   0.777      2.82        0.674    0.764         2.10     0.674   0.777
+  GRADATE (Li et al. 2025a)         -         -         -          -       18.15    0.780   0.871     26.81        0.603    0.757         4.72     0.654   0.916
+  UniHR                           0.401     0.619     0.296      0.448      2.46    0.946   0.993         5.20     0.793    0.890        1.90      0.862   0.987
+
+Table 2: Results of base link prediction and triple prediction. Results of NKG-specific methods are taken from original papers.
+
+                                               wikidata12k                                                     FBHE (N)          DB15K (H)        wikidata12k (T)
+  Model                                                                               Variant
+                                   MRR        H@1       H@3        H@10                                    MRR      H@10        MRR     H@10      MRR      H@10
+                                                                                      w/o initial hf       0.767    0.885       0.346   0.481     0.333    0.525
+  ATiSE (Xu et al. 2019)           0.252      0.148     0.288       0.462             w/o Wr               0.792    0.885       0.346   0.480     0.331    0.521
+  TGeomE+ (Xu et al. 2023)         0.333      0.232     0.361       0.546             w/o intra-fact MP    0.754    0.883       0.341   0.471     0.321    0.515
+  HGE∗ (Pan et al. 2024)           0.290      0.176     0.323       0.514             w/o ωτ (r)           0.782    0.888       0.342   0.476     0.328    0.522
+  ECEformer∗ (Fang et al. 2024)    0.262      0.159     0.255       0.462             w/o Wλ(r)            0.778    0.889       0.341   0.474     0.327    0.521
+  DuaTHP (Chen et al. 2025)        0.304      0.209     0.331       0.509             w/o inter-fact MP    0.776    0.887       0.338   0.468     0.319    0.511
+  5EL (Zhang et al. 2025b)         0.311      0.237     0.355       0.546             UniHR                0.793    0.890       0.348   0.482     0.334    0.527
+  UniHR                            0.334      0.242     0.368       0.527
+                                                                                      Table 4: Results of ablation studies on three KG types.
+Table 3: Results of link prediction on wikidata12k. Results∗
+are reported by us, and others are taken from original papers.                      Link Prediction on TKG. As shown in Table 3, we
+                                                                                    achieve competitive results on wikidata12k, even surpassing
+augmented triples from (Chung and Whang 2023) for train-                            TGeomE+ by 4.3% on Hits@1 and 1.9% on Hits@3. How-
+ing to ensure fairness. For triple prediction, due to the small                     ever, existing TKG methods (e.g, TGeomE+ and HGE with
+size of training set, we conduct training based on fixed em-                        temporal-augmented triple encoding, or ECEformer with
+beddings of entities obtained from the base link prediction                         temporal-guided subgraph encoding) only focus on partial
+and set ωnested relation = 0 to prevent overfitting.                                factual semantics. In contrast, our approach efficiently en-
+                                                                                    codes timestamps as atomic nodes only during initialization
+Main Results                                                                        and learns temporal information through message passing on
+                                                                                    graph structure, demonstrating that graph structure informa-
+Link Prediction on HKG. We compare our method with                                  tion is also beneficial for temporal knowledge graphs, high-
+previous methods on the WD50K and WikiPeople datasets                               lighting the effectiveness of our UniHR.
+shown in Table 1. Among these methods, it can be seen that
+our proposed UniHR achieves competitive results with the                            Ablation Study on HiSL
+state-of-the-art method HAHE and HyperSAT, which means
+                                                                                    To analyze the contribution of different modules across var-
+our method effectively captures hierarchical fact informa-
+                                                                                    ious KG types, we present ablation results in Table 4. It can
+tion. Compared to GNN-based method StarE, we achieve
+                                                                                    be observed that both intra-fact and inter-fact message pass-
+improvements of 3.9 points (12.6%) in MRR, 4.4 points
+                                                                                    ing contribute to performance improvement. In particular,
+(18.8%) in Hits@1 and 3.0 points (6.6%) in Hits@10 on
+                                                                                    intra-fact message passing proves to be more beneficial for
+WD50K. This indicates that the performance of StarE’s cus-
+                                                                                    NKGs. We attribute this to fact nodes in NKGs being inher-
+tomized GNN is limited by its inability to flexibly capture
+                                                                                    ently composed of other atomic nodes, making triple pre-
+key-value pair information and hierarchical semantics.
+                                                                                    diction rely heavily on comprehensive bi-level fact seman-
+Link Prediction on NKG. From the results in Table 2, we                             tics. In contrast, HKGs and TKGs focus solely on atomic
+can see that our proposed UniHR obtains competitive results                         nodes, whose representations are not dependent on other
+as the first method to capture global structural information                        nodes. Therefore, inter-fact message passing, by capturing
+of NKGs. For base link prediction task on triple-based KGs,                         the global context among facts, works more effective for
+UniHR achieves considerable improvements. Of particular                             HKGs and TKGs, leading to better performances.
+note, the MRR of FBHE increases by 8.1%.
+   For triple prediction, we perform best on FBH and DBHE                           Potential of Unified Representation
+datasets, especially obtaining an improvement of 2.4 points                         Generalize to Compositional KGs. Owing to its unified
+in MRR on FBH, and achieve the second-best performance                              representation, UniHR can flexibly generalize to composi-
+on FBHE, which suggests that structural information is also                         tional knowledge graphs, such as hyper-relational tempo-
+valuable for NKG and UniHR can effectively capture the                              ral KGs (HTKGs) (Ding et al. 2024), which integrate the
+heterogeneity of NKG to enhance node embeddings. Unlike                             characteristics of both HKGs and TKGs. In HTKGs, each
+previous methods that use customized decoders for triples,                          hyper-relational fact is associated with a timestamp that ex-
+our unified approach does not.                                                      plicitly indicates its temporal validity. As shown in Table
+                           FBH         DBHE              FBH             DBHE                                           WikiPeople∗                               wikidata12k∗
+                                                                                                  s/o entities                  all entities
+
+
+
+
+            (a)                                                                           (b)
+
+                          base link prediction               triple prediction
+
+Figure 4: (a) improvements of joint training on hybrid tasks. (b) improvements of joint training on wikimix dataset with hybrid
+fact forms. Yellow region indicates improvements achieved by joint training.
+                                                                                                       people          others          location    organization        award        sport club
+                            WiKi-hy                               YAGO-hy
+  Model
+                  MRR     H@1      H@3      H@10     MRR        H@1       H@3     H@10
+  HGE             0.602   0.507    0.666     0.765   0.790      0.760     0.814   0.837
+  StarE           0.565   0.491    0.599     0.703   0.765      0.737     0.776   0.820
+  GRAN            0.661   0.610    0.679     0.750   0.808      0.789     0.817   0.842
+  HyNT            0.537   0.444    0.587     0.723   0.763      0.724     0.787   0.836
+                                                                                                                 wikidata12k*                     WikiPeople*                        wikimix
+  HypeTKG         0.687   0.633    0.710     0.789   0.832      0.817     0.838   0.857
+  UniHR           0.692   0.626    0.716     0.792   0.841      0.810     0.841   0.862         Figure 5: t-SNE visualization of shared entity’s embeddings.
+    Table 5: Results on hyper-relational TKG datasets.                                                                 WD50K                            wikidata12k              YAGO-hy
+
+
+5, UniHR offers a performance improvement in link predic-
+tion tasks on HTKGs, outperforming both TKG-specific and
+HKG-specific models. This result illustrates the strong abil-
+ity of UniHR to jointly model auxiliary key-value pairs and
+temporal information. Furthermore, UniHR achieves com-
+petitive performance with the specialized model HypeTKG,                                                         Figure 6: Results of efficiency analysis.
+despite not relying on complex module stacking.
+Joint Learning on Different Tasks of KGs. For link pre-                                         the model to acquire more structured and discriminative rep-
+diction on NKGs, the two subtasks, namely base link pre-                                        resentations across diverse fact types.
+diction and triple prediction, share the same KG during
+the message-passing phase under our unified representation                                      Efficiency Analysis
+form. Therefore, we attempt joint training on two tasks using                                   For memory usage, HiDR as a data preprocessing mod-
+the NKG dataset, as shown in Fig 4(b). Consistent with pre-                                     ule, incurs minimal additional storage overhead. Although
+vious studies (Li et al. 2025a), we also observe that results                                   some extra nodes and relations are introduced, only em-
+of joint training are generally superior to those of separate                                   beddings for three “connected relations” need to be stored,
+training, further confirming that nested and atomic facts can                                   while embeddings for other nodes can be derived from ex-
+mutually enhance and complement each other’s semantics.                                         isting atomic elements. For runtime efficiency, as shown in
+                                                                                                Figure 6, UniHR does not significantly increase the number
+Joint Learning on Different Types of KGs. We believe
+                                                                                                of model parameters or runtime compared to state-of-the-
+unified representation is key to develop pre-trained models
+                                                                                                art methods. The embeddings of newly introduced nodes
+that integrate multiple KG types. To explore this potential,
+                                                                                                are computed from atomic elements, thus avoiding param-
+we jointly train on different KG types. Notably, real-world
+                                                                                                eter inflation. During message passing, we employ sub-
+KGs like Wikidata (Vrandečić and Krötzsch 2014) natu-
+                                                                                                graph sampling instead of using the entire graph, and apply
+rally contain diverse fact types. Thus, we construct a hybrid
+                                                                                                dropout to prevent overfitting, which effectively improves
+dataset wikimix, by filtering two Wikidata subsets: HKG
+                                                                                                training efficiency. Overall, UniHR achieves a better trade-
+WikiPeople and TKG wikidata12k, which share 3,546 en-
+                                                                                                off between effectiveness and efficiency.
+tities and 18 relations but have no overlapping facts. To pre-
+vent data leakage, we remove test entries whose main triples
+appear in the other subset’s train set (537 from wikidata12k                                                                            Conclusion
+and 384 from WikiPeople).                                                                       In this paper, we propose UniHR, a unified hierarchical KG
+Quantitative Analysis. As shown in Figure 4(a), we find                                         representation learning framework consisting of a learning-
+joint learning outperforms separate learning across most                                        optimized Hierarchical Data Representation (HiDR) module
+metrics. Notably, MR improves by 17.1% on HKG and                                               and a Hierarchical Structure Learning (HiSL) module. The
+39.7% on TKG, indicating that leveraging richer structural                                      HiDR module unifies hyper-relational, nested and temporal
+interactions across different fact types facilitates more effec-                                facts into the triple form. Moreover, HiSL captures local se-
+tive representation learning.                                                                   mantic information within facts and global structural infor-
+Visualization Analysis. As shown in Figure 5, entity em-                                        mation between facts. Extensive experiments show UniHR
+beddings from different categories are more coherently clus-                                    achieves the best or competitive performance across 5 types
+tered and better separated under joint training compared to                                     of KGs over 9 datasets and further highlight the strong po-
+separate training, demonstrating that joint learning enables                                    tential of unified representations across 3 complex scenarios.
+                  Acknowledgements                                AAAI 2023, Thirty-Fifth Conference on Innovative Applica-
+                                                                  tions of Artificial Intelligence, IAAI 2023, Thirteenth Sym-
+This work is founded by National Natural Science
+                                                                  posium on Educational Advances in Artificial Intelligence,
+Foundation of China (NSFC62306276/NSFCU23B2055),
+                                                                  EAAI 2023, Washington, DC, USA, February 7-14, 2023,
+Yongjiang Talent Introduction Programme (2022A-238-G),
+                                                                  4208–4216. AAAI Press.
+and Fundamental Research Funds for the Central Univer-
+sities (226-2023-00138). This work was supported by Ant           Dasgupta, S. S.; Ray, S. N.; and Talukdar, P. 2018. Hyte:
+Group.                                                            Hyperplane-based temporally aware knowledge graph em-
+                                                                  bedding. In Proceedings of the 2018 conference on empiri-
+                                                                  cal methods in natural language processing, 2001–2011.
+                        References
+                                                                  Dettmers, T.; Minervini, P.; Stenetorp, P.; and Riedel, S.
+Ali, W.; Saleem, M.; Yao, B.; Hogan, A.; and Ngomo, A. N.         2018. Convolutional 2D Knowledge Graph Embeddings. In
+2022. A survey of RDF stores & SPARQL engines for                 McIlraith, S. A.; and Weinberger, K. Q., eds., Proceedings
+querying knowledge graphs. VLDB J., 31(3): 1–26.                  of the Thirty-Second AAAI Conference on Artificial Intelli-
+Annervaz, K.; Chowdhury, S. B. R.; and Dukkipati, A. 2018.        gence, (AAAI-18), the 30th innovative Applications of Artifi-
+Learning beyond Datasets: Knowledge Graph Augmented               cial Intelligence (IAAI-18), and the 8th AAAI Symposium on
+Neural Networks for Natural Language Processing. In Pro-          Educational Advances in Artificial Intelligence (EAAI-18),
+ceedings of the 2018 Conference of the North American             New Orleans, Louisiana, USA, February 2-7, 2018, 1811–
+Chapter of the Association for Computational Linguistics:         1818. AAAI Press.
+Human Language Technologies, Volume 1 (Long Papers),              Ding, Z.; Wu, J.; Wu, J.; Xia, Y.; Xiong, B.; and Tresp,
+313–322.                                                          V. 2024. Temporal Fact Reasoning over Hyper-Relational
+Bollacker, K.; Evans, C.; Paritosh, P.; Sturge, T.; and Taylor,   Knowledge Graphs. In Al-Onaizan, Y.; Bansal, M.; and
+J. 2008. Freebase: a collaboratively created graph database       Chen, Y., eds., Findings of the Association for Compu-
+for structuring human knowledge. In Proceedings of the            tational Linguistics: EMNLP 2024, Miami, Florida, USA,
+2008 ACM SIGMOD international conference on Manage-               November 12-16, 2024, 355–373. Association for Computa-
+ment of data, 1247–1250.                                          tional Linguistics.
+Bordes, A.; Usunier, N.; Garcı́a-Durán, A.; Weston, J.; and      Fang, Z.; Lei, S.; Zhu, X.; Yang, C.; Zhang, S.; Yin, X.;
+Yakhnenko, O. 2013. Translating Embeddings for Mod-               and Qin, J. 2024. Transformer-based Reasoning for Learn-
+eling Multi-relational Data. In Burges, C. J. C.; Bottou,         ing Evolutionary Chain of Events on Temporal Knowledge
+L.; Ghahramani, Z.; and Weinberger, K. Q., eds., Advances         Graph. In Yang, G. H.; Wang, H.; Han, S.; Hauff, C.; Zuc-
+in Neural Information Processing Systems 26: 27th An-             con, G.; and Zhang, Y., eds., Proceedings of the 47th Inter-
+nual Conference on Neural Information Processing Systems          national ACM SIGIR Conference on Research and Develop-
+2013. Proceedings of a meeting held December 5-8, 2013,           ment in Information Retrieval, SIGIR 2024, Washington DC,
+Lake Tahoe, Nevada, United States, 2787–2795.                     USA, July 14-18, 2024, 70–79. ACM.
+Chen, S.; Liu, X.; Gao, J.; Jiao, J.; Zhang, R.; and Ji, Y.       Galkin, M.; Trivedi, P.; Maheshwari, G.; Usbeck, R.; and
+2021. HittER: Hierarchical Transformers for Knowledge             Lehmann, J. 2020. Message Passing for Hyper-Relational
+Graph Embeddings. In Moens, M.; Huang, X.; Specia,                Knowledge Graphs. In Proceedings of the 2020 Confer-
+L.; and Yih, S. W., eds., Proceedings of the 2021 Confer-         ence on Empirical Methods in Natural Language Processing
+ence on Empirical Methods in Natural Language Process-            (EMNLP), 7346–7359.
+ing, EMNLP 2021, Virtual Event / Punta Cana, Dominican            Gong, Z.; Li, J.; Liu, Z.; Liang, L.; Chen, H.; and Zhang,
+Republic, 7-11 November, 2021, 10395–10407. Association           W. 2025. RTQA: Recursive Thinking for Complex Tempo-
+for Computational Linguistics.                                    ral Knowledge Graph Question Answering with Large Lan-
+Chen, Y.; Li, X.; Liu, Y.; and Hu, T. 2025. Integrating           guage Models. In Proceedings of the 2025 Conference on
+Transformer Architecture and Householder Transformations          Empirical Methods in Natural Language Processing, 9864–
+for Enhanced Temporal Knowledge Graph Embedding in                9881.
+DuaTHP. Symmetry, 17(2): 173.                                     Guan, S.; Jin, X.; Guo, J.; Wang, Y.; and Cheng, X. 2023.
+Chung, C.; Lee, J.; and Whang, J. J. 2023. Representa-            Link Prediction on N-ary Relational Data Based on Relat-
+tion Learning on Hyper-Relational and Numeric Knowledge           edness Evaluation. IEEE Trans. Knowl. Data Eng., 35(1):
+Graphs with Transformers. In Singh, A. K.; Sun, Y.; Akoglu,       672–685.
+L.; Gunopulos, D.; Yan, X.; Kumar, R.; Ozcan, F.; and Ye, J.,     Guan, S.; Jin, X.; Wang, Y.; and Cheng, X. 2019. Link pre-
+eds., Proceedings of the 29th ACM SIGKDD Conference on            diction on n-ary relational data. In Proceedings of the 28th
+Knowledge Discovery and Data Mining, KDD 2023, Long               International Conference on World Wide Web (WWW’19),
+Beach, CA, USA, August 6-10, 2023, 310–322. ACM.                  583–593.
+Chung, C.; and Whang, J. J. 2023. Learning Representations        Guo, J.; and Kok, S. 2021. BiQUE: Biquaternionic Em-
+of Bi-level Knowledge Graphs for Reasoning beyond Link            beddings of Knowledge Graphs. In Proceedings of the
+Prediction. In Williams, B.; Chen, Y.; and Neville, J., eds.,     2021 Conference on Empirical Methods in Natural Lan-
+Thirty-Seventh AAAI Conference on Artificial Intelligence,        guage Processing, 8338–8351.
+Kaiser, M.; Saha Roy, R.; and Weikum, G. 2021. Reinforce-         Conference on Information Retrieval, ECIR 2025, Lucca,
+ment learning from reformulations in conversational ques-         Italy, April 6-10, 2025, Proceedings, Part I, volume 15572
+tion answering over knowledge graphs. In Proceedings of           of Lecture Notes in Computer Science, 181–195. Springer.
+the 44th international ACM SIGIR conference on research           Sun, Z.; Deng, Z.-H.; Nie, J.-Y.; and Tang, J. 2018. Ro-
+and development in information retrieval, 459–469.                tatE: Knowledge Graph Embedding by Relational Rotation
+Kazemi, S. M.; Goel, R.; Eghbali, S.; Ramanan, J.; Sahota,        in Complex Space. In International Conference on Learning
+J.; Thakur, S.; Wu, S.; Smyth, C.; Poupart, P.; and Brubaker,     Representations.
+M. A. 2019. Time2Vec: Learning a Vector Representation            Tan, Z.; Jiao, Y.; Yang, D.; Liu, L.; Feng, J.; Sun, D.;
+of Time. CoRR, abs/1907.05321.                                    Shen, Y.; Wang, J.; Wei, P.; and Gu, J. 2025. Prgb bench-
+Lehmann, J.; Isele, R.; Jakob, M.; Jentzsch, A.; Kontokostas,     mark: A robust placeholder-assisted algorithm for bench-
+D.; Mendes, P. N.; Hellmann, S.; Morsey, M.; van Kleef, P.;       marking retrieval-augmented generation. arXiv preprint
+Auer, S.; and Bizer, C. 2015. DBpedia - A large-scale, multi-     arXiv:2507.22927.
+lingual knowledge base extracted from Wikipedia. Semantic         Vashishth, S.; Sanyal, S.; Nitin, V.; and Talukdar, P. 2019.
+Web, 6(2): 167–195.                                               Composition-based Multi-Relational Graph Convolutional
+Li, H.; Liang, K.; Yang, W.; Meng, L.; Wang, Y.; Zhou, S.;        Networks. In International Conference on Learning Rep-
+and Liu, X. 2025a. Eyes on Islanded Nodes: Better Reason-         resentations.
+ing via Structure Augmentation and Feature Co-Training on         Vaswani, A.; Shazeer, N.; Parmar, N.; Uszkoreit, J.; Jones,
+Bi-Level Knowledge Graphs. IEEE Trans. Image Process.,            L.; Gomez, A. N.; Kaiser, Ł.; and Polosukhin, I. 2017. At-
+34: 3268–3280.                                                    tention is all you need. Advances in neural information pro-
+Li, S.; Liu, Z.; Gui, Z.; Chen, H.; and Zhang, W. 2025b.          cessing systems, 30.
+Enrich-on-Graph: Query-Graph Alignment for Complex                Vrandečić, D.; and Krötzsch, M. 2014. Wikidata: a free
+Reasoning with LLM Enriching. In Proceedings of the               collaborative knowledgebase. Communications of the ACM,
+2025 Conference on Empirical Methods in Natural Lan-              57(10): 78–85.
+guage Processing, 7683–7703.
+                                                                  Wang, J.; Chen, H.; and Zhang, W. 2025. Structure-Aware
+Liu, Z.; Gan, C.; Wang, J.; Zhang, Y.; Bo, Z.; Sun, M.; Chen,     Transformer for hyper-relational knowledge graph comple-
+H.; and Zhang, W. 2025a. OntoTune: Ontology-Driven Self-          tion. Expert Syst. Appl., 277: 126992.
+training for Aligning Large Language Models. In Long, G.;
+Blumestein, M.; Chang, Y.; Lewin-Eytan, L.; Huang, Z. H.;         Wang, Q.; Wang, H.; Lyu, Y.; and Zhu, Y. 2021. Link Predic-
+and Yom-Tov, E., eds., Proceedings of the ACM on Web Con-         tion on N-ary Relational Facts: A Graph-based Approach. In
+ference 2025, WWW 2025, Sydney, NSW, Australia, 28 April          Findings of the Association for Computational Linguistics:
+2025- 2 May 2025, 119–133. ACM.                                   ACL-IJCNLP 2021, 396–407.
+Liu, Z.; Niu, E.; Hua, Y.; Sun, M.; Liang, L.; Chen, H.;          Xiong, B.; Nayyer, M.; Pan, S.; and Staab, S. 2023a. Shrink-
+and Zhang, W. 2025b. SKA-Bench: A Fine-Grained Bench-             ing embeddings for hyper-relational knowledge graphs.
+mark for Evaluating Structured Knowledge Understanding            arXiv preprint arXiv:2306.02199.
+of LLMs. CoRR, abs/2507.17178.                                    Xiong, B.; Nayyeri, M.; Daza, D.; and Cochez, M. 2023b.
+Lu, C.; Yin, M.; Shen, S.; Ji, L.; Liu, Q.; and Yang, H. 2022.    Reasoning beyond triples: Recent advances in knowledge
+Deep unified representation for heterogeneous recommen-           graph embeddings. In Proceedings of the 32nd ACM Inter-
+dation. In Proceedings of the ACM Web Conference 2022,            national Conference on Information and Knowledge Man-
+2141–2152.                                                        agement, 5228–5231.
+Luo, H.; E, H.; Yang, Y.; Guo, Y.; Sun, M.; Yao, T.; Tang,        Xiong, B.; Nayyeri, M.; Luo, L.; Wang, Z.; Pan, S.; and
+Z.; Wan, K.; Song, M.; and Lin, W. 2023. HAHE: Hierar-            Staab, S. 2024. NestE: modeling nested relational struc-
+chical Attention for Hyper-Relational Knowledge Graphs in         tures for knowledge graph reasoning. In Proceedings of
+Global and Local Level. In Rogers, A.; Boyd-Graber, J. L.;        the AAAI Conference on Artificial Intelligence, volume 38,
+and Okazaki, N., eds., Proceedings of the 61st Annual Meet-       9205–9213.
+ing of the Association for Computational Linguistics (Vol-        Xu, C.; Nayyeri, M.; Alkhoury, F.; Yazdi, H. S.; and
+ume 1: Long Papers), ACL 2023, Toronto, Canada, July 9-           Lehmann, J. 2019. Temporal knowledge graph embedding
+14, 2023, 8095–8107. Association for Computational Lin-           model based on additive time series decomposition. arXiv
+guistics.                                                         preprint arXiv:1911.07893.
+Pan, J.; Nayyeri, M.; Li, Y.; and Staab, S. 2024. HGE:            Xu, C.; Nayyeri, M.; Chen, Y.; and Lehmann, J. 2023. Geo-
+embedding temporal knowledge graphs in a product space            metric Algebra Based Embeddings for Static and Temporal
+of heterogeneous geometric subspaces. In Proceedings of           Knowledge Graph Completion. IEEE Trans. Knowl. Data
+the AAAI Conference on Artificial Intelligence, volume 38,        Eng., 35(5): 4838–4851.
+8913–8920.                                                        Xu, H.; Bao, J.; and Liu, W. 2023. Double-Branch Multi-
+Pirrò, G. 2025. Higher Order Knowledge Graph Embed-              Attention based Graph Neural Network for Knowledge
+dings. In Hauff, C.; Macdonald, C.; Jannach, D.; Kazai,           Graph Completion. In Proceedings of the 61st Annual Meet-
+G.; Nardini, F. M.; Pinelli, F.; Silvestri, F.; and Tonellotto,   ing of the Association for Computational Linguistics (Vol-
+N., eds., Advances in Information Retrieval - 47th European       ume 1: Long Papers), 15257–15271.
+Yu, W.; Yang, J.; and Yang, D. 2024. Robust Link Pre-           prediction results separately for each scoring method. The
+diction over Noisy Hyper-Relational Knowledge Graphs via        sf represents scoring triples (f, has head entity, h) and
+Active Learning. In Chua, T.; Ngo, C.; Kumar, R.; Lauw,         (f, has tail entity, t), and st represents scoring (h, r, t).
+H. W.; and Lee, R. K., eds., Proceedings of the ACM on Web      The performance of base link prediction is shown in Ta-
+Conference 2024, WWW 2024, Singapore, May 13-17, 2024,          ble 6. It can be observed that regardless of the scoring
+2282–2293. ACM.                                                 method employed, we both achieve competitive perfor-
+Zhang, H.; Wu, B.; Yang, X.; Yuan, X.; Liu, X.; and Yi, X.      mance, especially with scoring (h, r, t) on FBH and scoring
+2025a. Dynamic graph unlearning: a general and efficient        (f, has head entity, h) (f, has tail entity, t) on DBHE.
+post-processing method via gradient transformation. In Pro-     We attribute the differences in performance under different
+ceedings of the ACM on Web Conference 2025, 931–944.            scoring methods to dataset characteristics. DBHE dataset
+Zhang, S.; Liang, X.; Niu, S.; Niu, Z.; Wu, B.; Hua, G.;        is relatively smaller, and scoring method sf effectively al-
+Wang, L.; Guan, Z.; Wang, H.; Zhang, X.; et al. 2025b. Inte-    leviates overfitting problem. Conversely, for larger datasets
+grating Large Language Models and Möbius Group Trans-          FBH, scoring based on (h, r, t) minimizes information loss.
+formations for Temporal Knowledge Graph Embedding on               Table 7 shows the results of triple prediction on three
+the Riemann Sphere. In Proceedings of the AAAI Confer-          benchmark datasets. Among all baselines, Quate and Bique
+ence on Artificial Intelligence, volume 39, 13277–13285.        struggle to model the mapping relationship between atomic
+                                                                facts and nested facts. Furthermore, prior works (Chung and
+Zhang, S.; Tay, Y.; Yao, L.; and Liu, Q. 2019. Quaternion
+                                                                Whang 2023) do not guarantee that all atomic facts in the
+knowledge graph embeddings. Advances in neural informa-
+                                                                nested fact test set are present in the training set as enti-
+tion processing systems, 32.
+                                                                ties, which shifts the problem from a transductive setting to
+Zhang, W.; Jin, L.; Zhu, Y.; Chen, J.; Huang, Z.; Wang, J.;     an inductive setting, leading to significant performance gaps
+Hua, Y.; Liang, L.; and Chen, H. 2025c. Trustuqa: A trustful    between these baselines. On most metrics, our method out-
+framework for unified structured data question answering.       performs BiVE and NestE which are specifically modeled
+In Proceedings of the AAAI Conference on Artificial Intelli-    for nested facts. Notably, NestE fully preserves the seman-
+gence, volume 39, 25931–25939.                                  tics of atomic facts. However, on the FBHE dataset, UniHR
+                                                                + ConvE achieves an improvement of 0.58 (6.4%) points
+                      Appendix                                  in MRR and 0.24 (2.4%) points in Hits@10 compared to
+                  A Decoder Analysis                            the state-of-the-art model NestE and the second-best perfor-
+                                                                mance after UniHR + Transformer on the FBH and DBHE
+To explore the effectiveness of our UniHR encoding fur-         datasets, demonstrating UniHR’s powerful graph structure
+ther, we pair UniHR with different decoders and evalu-          encoding capabilities. We also carry out ablation experi-
+ated them on triple prediction task. In addition to the pre-    ments on UniHR + ConvE as shown in Table 7. Performance
+viously mentioned unified framework UniHR + Trans-              declines are observed after removing any part of the HiSL
+former, we also experiment on UniHR + ConvE with two            module, showing the significance of HiSL for hierarchical
+scoring strategies. The ConvE (Dettmers et al. 2018) is         encoding.
+the decoder
+         hcustomized
+                    i    for triples and its scoring function
+                         
+is vec σ h̃h ; ẽr ∗ ψ , where h̃h and ẽr represent re-                       B More Related Works
+shaped 2D embeddings of head entity h and relation r, and       Link Prediction on Triple-based KGs. Most existing
+∗ is a convolution operator. The vec (·) and ψ are denoted as   techniques in KG representation learning are proposed
+the vectorization function and a set of convolution kernels.    for triple-based KGs. Among these techniques, knowledge
+                                                                graph embedding (KGE) models (Bordes et al. 2013; Sun
+                              FBHE/FBH            DBHE          et al. 2018) have received extensive attention due to their
+      Model
+                            MRR     Hits@10   MRR     Hits@10   effectiveness and simplicity. The idea is to project entities
+      QuatE                 0.354    0.581    0.264    0.440    and relations in the KG to low-dimensional vector spaces,
+      BiQUE                 0.356    0.583    0.274    0.446
+      BiVE                  0.370    0.607    0.274    0.422
+                                                                utilizing KGE scoring functions to measure the plausibility
+      NestE                 0.371    0.608    0.289    0.443    of triples in the embedding space. Typical methods include
+      UniHR + ConvE sh      0.397    0.622    0.289    0.443    TransE (Bordes et al. 2013), RotatE (Sun et al. 2018), and
+      UniHR + ConvE sf      0.375    0.596    0.307    0.471    ConvE (Dettmers et al. 2018).
+      UniHR + Transformer   0.401    0.619    0.296    0.448       Depending on the KGE model alone has limitation of cap-
+                                                                turing complex graph structures, whereas augmenting global
+Table 6: Base link prediction on FBHE, FBH and DBHE.            structural information with a graph neural network (GNN)
+All baselines’ results are taken from (Xiong et al. 2024).      (Vashishth et al. 2019; Xu, Bao, and Liu 2023; Zhang et al.
+The best results among all models are written bold,             2025a) proves to be an effective approach for enhancement.
+while the second are underlined. The sf and sh denote           The paradigm of combining GNN as encoder with KGE
+(f, has head entity, h) (f, has tail entity, t) and (h, r, t)   scoring function as decoder helps to enhance the perfor-
+two types of scoring method respectively.                       mance of KGE scoring function. These GNN methods de-
+                                                                sign elaborate message passing mechanisms to capture the
+  Due to our special representation, there exists two scor-     global structural features. Typically, CompGCN (Vashishth
+ing methods for atomic triples, thus we present the base link   et al. 2019) aggregates the joint embedding of entities and
+                                                            FBH                          FBHE                           DBHE
+                  Model
+                                                   MR       MRR     Hits@10      MR      MRR      Hits@10     MR        MRR     Hits@10
+                  QuatE                          145603.8   0.103    0.114    94684.4    0.101     0.209     26485.0    0.157    0.179
+                  BiQUE                          81687.5    0.104    0.115    61015.2    0.135     0.205     19079.4    0.163    0.185
+                  BiVE                             6.20     0.855    0.941      8.35     0.711     0.866       3.63     0.687    0.958
+                  NestE                             3.34    0.922    0.982      3.05     0.851     0.962       2.07     0.862    0.984
+                  HOKE                              3.06    0.719    0.777      2.82     0.674     0.764       2.10     0.674    0.777
+                  GRADATE                          18.15    0.780    0.871     26.81     0.603     0.757       4.72     0.654    0.916
+                  UniHR + Transformer              2.46     0.946    0.993       5.20    0.793     0.890      1.90      0.862    0.987
+                  UniHR + ConvE                    3.00     0.900    0.983       6.27    0.909     0.986      2.06      0.876    0.978
+                  UniHR + ConvE w/o hf            4.39      0.887    0.979       10.10   0.865     0.970      2.76      0.798    0.961
+                  UniHR + ConvE w/o intra-fact     6.54     0.859    0.959       18.10   0.871     0.968       5.82     0.665    0.900
+                  UniHR + ConvE w/o inter-fact    12.56     0.864    0.961       20.56   0.864     0.966      10.75     0.764    0.951
+
+                                          Table 7: Triple prediction on FBHE, FBH and DBHE.
+        Dataset        Fact    Entities   Rela    Train     Valid      Test         with Q(%)      Arity    N-Fact     N-Rela   AF(%)      Period
+                                                            Hyper-relational Knowledge Graph
+        WikiPeople    369866    34825     178    294439     37715     37712         9482(2.6%)      2-7       -          -         -          -
+        WD50K         236507    47155     531    166435     23913     46159        32167(13.6%)    2-67       -          -         -          -
+                                                            Nested Factual Knowledge Graph
+        FBH           310116    14541     237    248094     31011     31011              -           -      27062        6      33157         -
+        FBHE          310116    14541     237    248094     31011     31011              -           -      34941       10      33719         -
+        DBHE           68296    12440      87     54636      6830      6830              -           -       6717        8       8206         -
+                                                               Temporal Knowledge Graph
+        wikidata12k   40621     12554      24     32497     4062       4062              -           -        -          -         -       19-2020
+                                                      Hyper-relational Temporal Knowledge Graph
+        WiKi-hy       139078    16634     147    111252     13900     13926        13335(9.59%)     2-8       -          -         -      1513-2020
+        YAGO-hy        73143    16167      54     51193     10973     10977         5107(6.98%)     2-5       -          -         -        0-187
+                                                            Multiple types of Knowledge Graph
+        wikimix       409566    43832     184    326936     41777   3525/37328      9098(2.2%)      2-7       -          -         -       19-2020
+
+Table 8: The statistics of diverse knowledge graphs dataset, where “with Q(%)” and “Arity” column respectively denote the
+number of facts with auxiliary key-value pairs and the range of arity of hyper-relational facts, “N-Fact” is the number of nested
+fact, “N-Rela” is the number of nested relation, the “AF(%)” column denotes the number of atomic facts in nested facts.
+
+
+relations in the neighborhood via a parameter-efficient way                      ing the burden of the knowledge retrieval module and en-
+and MA-GNN (Xu, Bao, and Liu 2023) learns global-local                           abling the QA system (Tan et al. 2025) to cover a wider
+structural information based on multi-attention. These meth-                     variety of questions and answers. For recommendation sys-
+ods achieve impressive results on triple-based KGs but are                       tems, DURation (Lu et al. 2022) with unified representation
+challenging to generalize to beyond-triple KGs. Addition-                        effectively eliminate information redundancy caused by sep-
+ally, these GNNs usually focus more on modeling global in-                       arate module designs and help capture cross-dimensional
+formation while neglecting local information.                                    relational knowledge, thus improving the comprehensive-
+                                                                                 ness and accuracy of recommendations. Moreover, UniHR
+Why We Need Unified Representation? Firstly, real-                               not only meets the requirements of real-world KG reasoning
+world data sources naturally contain heterogeneous data                          tasks (involving multiple types of facts), but we also believe
+forms (Liu et al. 2025b). For example, Wikidata (Vrandečić                     that unified representation itself is beneficial for transfer
+and Krötzsch 2014) includes triple-based facts, hyper-                          learning. It not only facilitates transfer learning across differ-
+relational facts, temporal facts, and even nested facts, fi-                     ent types of KGs, but also enables pre-training across multi-
+nancial reports and research papers usually contain various                      ple KG types (as demonstrated in Section 5.4). This further
+modalities such as tables, images, and text. Unified represen-                   promotes more effective pre-training and transfer learning in
+tation aims to integrate multiple heterogeneous data within                      the field of knowledge graphs.
+a single semantic structure, avoiding the need for cross-type
+data conversion or independent processing during use. In
+many real-world scenarios (e.g., question answering, rec-
+ommendation, or transfer learning), the research community                               C Detailed Results of Our “Potential”
+is constantly exploring the benefits of unified representa-
+tions. For question answering (QA) (Gong et al. 2025; Li
+et al. 2025b), TrustUQA (Zhang et al. 2025c) demonstrates                        Table 10 shows the results of “Joint Learning on Different
+a unified representation allows the knowledge base to con-                       Tasks of KGs” section. Table 11 shows the results of “Joint
+tain a broader range of knowledge types, thereby simplify-                       Learning on Different Types of KGs” section.
+         Hyperparameter              WikiPeople         WD50K           wikidata12k           FBHEbase       FBHbase          DBHEbase    FBHEtriple        FBHtriple     DBHEtriple
+         batch size                        2048              2048             2048              2048             2048           2048           2048            2048         2048
+         embedding dim                      200               200              200               200              200            200            200             200          200
+         hidden dim                         200               200              200               200              200            200            200             200          200
+         GNN layer                           2                 2                2                 2                2              2              2               2            2
+         GNN intra-fact heads                4                 4                4                 4                4              4              4               4            4
+         transformer layers                  2                 2                2                 2                2              2              2               2            2
+         transformer heads                   4                 4                4                 4                4              4              4               4            4
+         transfomer activation             gelu              gelu             gelu              gelu             gelu           gelu           gelu            gelu         gelu
+         decoder dropout                    0.1               0.1              0.1               0.1              0.1            0.1            0.1             0.1          0.1
+         soft label for entity              0.2               0.2              0.4               0.2              0.2            0.3            0.2             0.2          0.2
+         soft label for relation            0.1               0.1              0.3               0.2              0.2            0.3            0.2             0.2          0.2
+         weight decay                      0.01              0.01             0.01              0.01             0.01           0.01           0.01            0.01         0.01
+         learning rate                     5e-4              5e-4             5e-4              5e-4             5e-4           5e-4           5e-4            5e-4         5e-4
+
+                                Table 9: The major hyperparameters of our approach for all link prediction tasks.
+
+                                                                            WikiPeople∗                                                               wikidata12k∗
+              Model                            subject/object                                          all entities                                   subject/object
+                                MR         MRR       H@1       H@3          H@10      MR       MRR       H@1          H@3     H@10     MR      MRR       H@1      H@3     H@10
+              UniHR             835.8      0.486     0.412     0.528        0.617     829.0    0.488     0.414        0.531   0.620    818.7   0.314     0.220    0.345   0.509
+              UniHRJoint        692.7      0.489     0.409     0.530        0.629     686.5    0.493     0.418        0.536   0.632    493.6   0.317     0.224    0.348   0.503
+
+Table 10: Results of separate training and joint training on hybrid KG dataset wikimix, where identical entities and relations
+share the same embeddings. WikiPeople∗ and wikidata12k∗ represent the filtered test sets.
+
+                   FBH                  DBHE                  FBH                   DBHE                                      E Hyperparameter Settings
+ Model        MRR      H@10        MRR       H@10      MRR       H@10         MRR      H@10
+                                                                                                         Here, we show the hyperparameter details for each link
+                      Base link prediction                      Triple prediction
+                                                                                                         prediction task. To be specific, we tune the learning rate
+ UniHR        0.401     0.619      0.296     0.448     0.946        0.993     0.862    0.987
+ UniHRJoint   0.404     0.632      0.298     0.454     0.949        0.994     0.860    0.989             using the range {0.0001, 0.0005, 0.001}, the embedding
+                                                                                                         dim using the range {50, 100, 200, 400}, the GNN layer
+ Table 11: Results of separate and joint training on NKG.                                                using the range {1, 2, 3} and dropout using the range
+                                                                                                         {0.1, 0.2, 0.3, 0.4}. Additionally, we use smoothing label in
+                                                                                                         the training phase from range {0.1, 0.2, 0.3}. The best hy-
+                         D Dataset Details                                                               perparameters obtained from the experiments are presented
+                                                                                                         in Table 9.
+Table 8 shows the details of the two hyper-relational
+knowledge graph (HKG) benchmark datasets: WikiPeo-
+ple, WD50K three nested factual knowledge graph (NKG)
+benchmark datasets: FBH, FBHE, DBHE, and the temporal
+knowledge graph (TKG) benchmark dataset wikidata12k.
+   Among them, WikiPeople is a dataset derived from Wiki-
+data (Vrandečić and Krötzsch 2014) concerning entities
+type “human”. WikiPeople filter out the elements which
+have at least 30 mentions as key-value pairs. WD50K is
+a high-quality dataset extracting from Wikidata statements
+and avoiding the potential data leakage which allows triple-
+based models to memorize main fact in the H-Facts of test
+set. The “with Q(%)” column in Table 8 denote the num-
+ber of facts with auxiliary key-value pairs and the “Arity”
+column denote range of the number of entities in H-Facts.
+   Nested factual knowledge graph datasets FBH and
+FBHE (Chung and Whang 2023) are constructed based
+on FB15k237 from Freebase (Bollacker et al. 2008) while
+DBHE is based on DB15K from DBpedia (Lehmann et al.
+2015). FBH contains nested facts that can be only inferred
+inside the atomic facts, while FBHE and DBHE contain
+externally-sourced nested relation crawling from Wikipedia
+articles, e.g., NextAlmaMater and SucceededBy.
+   Temporal knowledge graph dataset wikidata12K is also a
+subset of Wikidata (Vrandečić and Krötzsch 2014), which
+represents the time information τ ∈ T as time intervals.
+

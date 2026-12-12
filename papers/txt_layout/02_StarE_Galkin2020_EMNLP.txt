@@ -1,0 +1,919 @@
+              Message Passing for Hyper-Relational Knowledge Graphs
+
+Mikhail Galkin1,2 , Priyansh Trivedi2 , Gaurav Maheshwari2 , Ricardo Usbeck2 , Jens Lehmann2,3
+                        1
+                          TU Dresden, 2 Fraunhofer IAIS, 3 University of Bonn
+         {mikhail.galkin, priyansh.trivedi, gaurav.maheshwari,
+             ricardo.usbeck, jens.lehmann}@iais.fraunhofer.de
+
+
+
+
+                        Abstract                                                                                            University of
+                                                              ETH Zurich                    Albert Einstein
+                                                                                                                               Zurich
+
+      Hyper-relational knowledge graphs (KGs)                                 educated at                     educated at
+
+      (e.g., Wikidata) enable associating additional                               P69                           P69
+      key-value pairs along with the main triple                  Q11942                         Q937                         Q206702
+      to disambiguate, or restrict the validity of a                A. Triple-based facts
+      fact. In this work, we propose a message
+      passing based graph encoder - S TAR E capable                 B. Hyper-relational facts
+      of modeling such hyper-relational KGs. Un-                                                                            University of
+                                                              ETH Zurich                    Albert Einstein
+                                                                                                                               Zurich
+      like existing approaches, S TAR E can encode
+      an arbitrary number of additional information                           educated at                     educated at
+      (qualifiers) along with the main triple while                                P69                           P69
+      keeping the semantic roles of qualifiers and
+                                                                  Q11942                         Q937                         Q206702
+      triples intact. We also demonstrate that exist-
+      ing benchmarks for evaluating link prediction                Academic degree (P512):               Academic degree (P512):
+      (LP) performance on hyper-relational KGs suf-                         Bachelor (Q787674)                   Doctorate (Q849697)
+                                                                   Academic major (P812):                Academic major (P812):
+      fer from fundamental flaws and thus develop a                     Mathematics (Q853077)                          Physics (Q413)
+      new Wikidata-based dataset - WD50K. Our ex-
+      periments demonstrate that S TAR E based LP             Figure 1: A comparison of triple-based and hyper-
+      model outperforms existing approaches across            relational facts.
+      multiple benchmarks. We also confirm that
+      leveraging qualifiers is vital for link prediction
+      with gains up to 25 MRR points compared to
+                                                              binary relations between entities in recent knowl-
+      triple-based representations.
+                                                              edge graph models (Vrandecic and Krötzsch, 2014;
+                                                              Pellissier-Tanon et al., 2020; Ismayilov et al.,
+  1   Introduction
+                                                              2018). Such restrictions are known as qualifiers
+  The task of link prediction over knowledge graphs           in the Wikidata statement model (Vrandecic and
+  (KGs) has seen a wide variety of advances over              Krötzsch, 2014) or triple metadata in RDF* (Har-
+  the years (Ji et al., 2020). The objective of this          tig, 2017) and RDF reification approaches (Frey
+  task is to predict new links between entities in the        et al., 2019). These complex facts with qualifiers
+  graph based on the existing ones. A majority of             can be represented as hyper-relational facts (See
+  these approaches are designed to work over triple-          Sec. 3). In our example (Fig. 1.B), hyper-relational
+  based KGs, where facts are represented as binary            facts allow to observe that Albert Einstein
+  relations between entities. This data model, how-           obtained different degrees at those universities.
+  ever, doesn’t allow for an intuitive representation of         Existing representation learning approaches
+  facts with additional information. For instance, in         for such graphs largely treat a hyper-relational
+  Fig. 1.A, it is non-trivial to add information which        fact as an n-ary (n>2) composed relation (e.g.,
+  can help disambiguate whether the two universities          educatedAt academicDegree)                    (Zhang
+  attended by Albert Einstein awarded him                     et al., 2018; Liu et al., 2020) losing entity-relation
+  with the same degree.                                       attribution; ignoring the semantic difference
+     This additional information can be provided in           between a triple relation (educatedAt) and
+  the form of key-value restrictions over instances of        qualifier relation (academicDegree) (Guan
+
+                                                           7346
+        Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing, pages 7346–7359,
+                         November 16–20, 2020. c 2020 Association for Computational Linguistics
+et al., 2019), or decomposing a hyper-relational              m-TransH (Wen et al., 2016) requires star-to-clique
+instance into multiple quintuples comprised of                conversion which results in a permanent loss of
+a triple and one qualifier key-value pair (Rosso              entity-relation attribution. Later models, e.g.,
+et al., 2020). In this work, we propose an alternate          RAE (Zhang et al., 2018), HypE and HSimple in-
+graph representation learning mechanism capable               troduced in (Fatemi et al., 2020), converted hyper-
+of encoding hyper-relational KGs with arbitrary               relational facts into n-ary facts with one abstract
+number of qualifiers, while keeping the semantic              relation which is supposed to loosely represent a
+roles of qualifiers and triples intact.                       combination of all relations of the original fact.
+   To accomplish this, we leverage the advances in               Recently, GETD (Liu et al., 2020) extended
+Graph Neural Networks (GNNs), many of which                   TuckER (Balazevic et al., 2019) tensor factoriza-
+are instances of the message passing (Gilmer et al.,          tion approach for n-ary relational facts. However,
+2017) framework, to learn latent representations of           the model still expects only one relation in a fact
+nodes and edges of a given graph. Recently, GNNs              and is not able to process facts of different arity in
+have been demonstrated (Vashishth et al., 2020)               one dataset, e.g., 3-ary and 4-ary facts have to be
+to be capable of encoding mutli-relational (tripled           split and trained separately.
+based) knowledge graphs. Inspired by them, we                    NaLP (Guan et al., 2019) is a convolutional
+further extend this framework to incorporate hyper-           model that supports multiple entities and relations
+relational KGs, and propose S TAR E1 , which to               in one fact. However, every complex fact with k
+the best of our knowledge is the first GNN-based              qualifiers has to be broken down into k + 2 key-
+approach capable of doing so (see Sec. 4).                    value pairs with an artificial split of the main (s,p,o)
+   Furthermore, we show that WikiPeople (Guan                 triple into (ps : s) and (po : o) pairs. Conse-
+et al., 2019), and JF17K (Wen et al., 2016) - two             quently, all key-value pairs are treated equally thus
+commonly used benchmarking datasets for LP                    the model does not distinguish between the main
+over hyper-relational KGs exhibit some design                 triple and relation-specific qualifiers.
+flaws, which render them as ineffective benchmarks
+                                                                 HINGE (Rosso et al., 2020) also adopts a convo-
+for the hyper-relational link prediction task (see
+                                                              lutional framework for modeling hyper-relational
+Sec. 5). JF17K suffers from significant test leak-
+                                                              facts. A main triple is iteratively convolved with
+age, while most of the qualifier values in WikiPeo-
+                                                              every qualifier pair as a quintuple followed by min
+ple are literals which are conventionally ignored in
+                                                              pooling over quintuple representations. Although it
+KG embedding approaches, rendering the dataset
+                                                              retains the hyper-relational nature of facts, HINGE
+largely devoid of qualifiers. Instead, we propose
+                                                              operates on a triple-quintuple level that lacks gran-
+a new hyper-relational link prediction dataset -
+                                                              ularity of representing a certain relation instance
+WD50K extracted from Wikidata (Vrandecic and
+                                                              with its qualifiers. Additionally, HINGE has to be
+Krötzsch, 2014) that contains statements with vary-
+                                                              trained sequentially in a curriculum learning (Ben-
+ing amounts of qualifiers, and use it to benchmark
+                                                              gio et al., 2009) fashion requiring sorting all facts
+our approach.
+                                                              in a KG in an ascending order of the amount of
+   Through our experiments (Sec. 6), we find that
+                                                              qualifiers per fact which might be prohibitively ex-
+S TAR E based model generally outperforms other
+                                                              pensive for large-scale graphs.
+approaches on the task of link prediction (LP) over
+                                                                 Instead, our approach directly augments a rela-
+hyper-relational knowledge graphs. We provide
+                                                              tion representation with any number of attached
+further evidence of the fact, independent of S TAR E,
+                                                              qualifiers properly separating auxiliary entities and
+that triples enriched with qualifier pairs provide
+                                                              relations from those in the main triple. Addition-
+additional signal beneficial for the LP task.
+                                                              ally, we do not force any restrictions on input order
+2   Related Work                                              of facts nor on the amount of qualifiers per fact.
+                                                                 Parallel to our approach are the methods that
+Early approaches for modelling hyper-relational               work over hypergraphs, e.g., DHNE (Tu et al.,
+graphs stem from conventional triple-based KG                 2018), Hyper-SAGNN (Zhang et al., 2020), and
+embedding algorithms, which often simplify com-               knowledge hypergraphs like HypE (Fatemi et al.,
+plex property attributes (qualifiers). For instance,          2020). We deem hyper-relational graphs and hy-
+    1
+      The title is inspired by the RDF* (Hartig, 2017) ”RDF   pergraphs are conceptually different. As hyper-
+star” proposal for standardizing hyper-relational KGs         edges contain multiple nodes, such hyperedges are
+
+                                                          7347
+closer to n-ary relations r(e1 , . . . , en ) with one ab-   s ∈ V and o ∈ V are connected via relation r.
+stract relation. The attribution of entities to the          The GCN formulation by (Marcheggiani and Titov,
+main triple or qualifiers is lost, and qualifying re-        2017) assumes that the information in a directed
+lations are not defined. Combining a certain set of          edge flows in both directions. Thus for each edge
+main and qualifying relations into one abstract rk ()        (s, r, o), an inverse edge (o, r−1 , s) is added to E.
+would lead to a combinatorial explosion of typed             Further, self-looping relations (v, rself , v), for each
+hyperedges since, in principle, any relation could           node v ∈ V are added to E, enabling an update of
+be used in a qualifier, and there the amount of qual-        a node state based on its previous one, and further
+ifiers per fact is not limited. Therefore, modeling          improving normalization.
+qualifiers in hypergraphs becomes non-trivial, and              For directed multi-relational graphs, Equation 2
+we leave such a study for future work.                       can be extended by introducing relation spe-
+                                                             cific weights Wr (Marcheggiani and Titov, 2017;
+3    Preliminaries                                           Schlichtkrull et al., 2018)
+GNNs on Undirected Graphs: Consider an undi-
+rected graph G = (V, E), where V represents the                                                            
+set of nodes and E denotes the set of edges. Each                                     X
+node v ∈ V has an associated vector hv and neigh-                   h(k)
+                                                                     v =f
+                                                                                                Wr(k) h(k−1)
+                                                                                                        u
+                                                                                                                 (3)
+                                                                                   (u,r)∈N (v)
+bourhood N (v). In the message passing frame-
+work (Gilmer et al., 2017), the node representations
+are learned iteratively via aggregating representa-            However, such networks are known to be overpa-
+tions (messages) from their neighbors:                       rameterized. Instead, CompGCN (Vashishth et al.,
+                                                             2020) proposes to learn specific edge type vectors:
+                                            
+    hk+1
+     v   = UPD     k           k    k
+                  hv , AGGR φ(hv , hu , evu ) (1)                                                                
+                        u∈N (v)
+                                                                                          (k)
+                                                                              X
+                                                               h(k)
+                                                                v =f
+                                                                                       Wλ(r) φ(h(k−1)
+                                                                                                 u     , h(k−1)
+                                                                                                          r     )
+   where AGGR(·) and UPD(·) are differentiable                            (u,r)∈N (v)
+functions for neighbourhood aggregation and node                                                            (4)
+                        (k)
+update, respectively; hv is the representation of               where φ(·) is a composition function of a node
+a node v at layer k; evu is the representation of an         u with its respective relation r, and Wλ(r) is a
+edge between nodes v and u.                                  direction-specific shared parameter for incoming,
+   Different GNN architectures implement their               outgoing, and self-looping relations. The composi-
+own aggregation and update strategy. For exam-               tion φ : Rd × Rd → Rd can be any entity-relation
+ple, in case of Graph Convolutional Networks                 function akin to TransE (Bordes et al., 2013) or
+(GCNs) (Kipf and Welling, 2017) the represen-                DistMult (Yang et al., 2015).
+tations of neighbours are first transformed via a               Hyper-Relational Graphs:           In case of
+weight matrix W and then combined and passed                 a hyper-relational graph G = (V, R, E),
+through a non-linearity f (·) such as ReLU. A GCN            E is a list (e1 , . . . , en ) of edges with
+layer k can be represented as:                               ej ∈ V × R × V × P(R × V) for 1 ≤ j ≤ n,
+                                                           where P denotes the power set. A hyper-
+                      X                                      relational fact ej ∈ E is usually written as a
+         h(k)
+          v =f
+                            W(k) h(k−1)
+                                     u
+                                                (2)         tuple (s, r, o, Q), where Q is the set of quali-
+                      u∈N (v)
+                                                             fier pairs {(qri , qvi )} with qualifier relations
+   GCN and other seminal architectures such as               qri ∈ R and qualifier values qvi ∈ V. (s, r, o)
+GAT (Velickovic et al., 2018) and GIN (Xu et al.,            is referred to as the main triple of the fact. We
+2019) do not model relation embeddings explicitly            use the notation Qj to denote the qualifier pairs
+and require further modifications to support multi-          of ej . For example, under this representation
+relational KGs.                                              scheme, one of the edges in Fig. 1.B would
+   GNN on Directed Multi-Relational Graphs:                  be     (Albert Einstein, educated at,
+In case of a multi-relational graph G = (V, R, E)            University of Zurich, (academic
+where R represents the set of relations r, and E             degree, Doctorate), (academic
+denotes set of directed edges (s, r, o) where nodes          major, Physics))
+
+                                                        7348
+                                         7               Q8 Q8
+                          Q8                               53 530                                              Initial
+                                                12
+                                                              07 77                                          Embedding
+                             4Q98                                                                                                 V             R
+                     2
+                                                            Q2 7
+                                              P8 2
+         9        51
+                                               1
+      P6      1P2                6499                    Q2 06
+                                                                                                              Matrices
+                                             P8
+9                                    679                   06 70
+                                                              70 2
+P6           P5                                                 2
+         r          qr1        qv1           qr2         qv2       o
+ r            qr1           qv1            qr2           qv2           o                                                 StarE Encoder
+                          ϕq                        ϕq
+
+                     ϕq                             ϕq                                                        Updated
+                                     ∑                                                                       Embedding            V             R
+                                                                                                              Matrices
+                                  ∑
+                                     Wq
+                                                                                    Q937
+                                                                                                                           Index Select
+                                  Wγq              ϕr      Wλ(r)           ∑         s
+
+                                                                                                 s       r         qr1      qv1       qr2       qv2   PAD     PAD
+                                   γ
+     Figure 2: The mechanism in which S TAR E encodes
+     a hyper-relational ϕfact from Fig. 1.B. Qualifier pairs
+                                                                                                      Transformer + Pooling + Fully Connected
+     are passed through ar composition function φq , summed
+     and transformed by Wq . The resulting vector is then
+     merged via γ, and Wλ(r)
+                         φ with the relation and object vec-
+     tor, respectively. Finally, node Q937 aggregates mes-
+                                                                                                     sigmoid   (   QUERY    ⊙     V    ) → Distribution over ..
+     sages from this and∑ other hyper-relational edges.
+                                                                                             Figure 3: Architecture of a S TAR E based link predic-
+                                     s        Q937                                           tion model. S TAR E updates the V̄, R̄ matrices, which
+     4       S TAR E
+                                                                                             are then used to encode the relations in a given query
+ In this section, we introduce our main contribution                                         before passing them through the Transformer, Pooling
+                                                                                             and fully connected layers. The fixed-dimensional out-
+ – S TAR E, and show how we use it for link predic-
+                                                                                             put is then compared to V̄, the result of which is passed
+ tion (LP). S TAR E (cf. Fig. 2 for the intuition) in-                                       through a sigmoid function to yield a probability distri-
+ corporates statement qualifiers {(qri , qvi )}, along                                       bution over entities.         49
+                                                                                                                                7
+                                                                                                                                                    53
+                                                                                                                                                      7
+                                                                                                                                                            06
+                                                                                                                                                                 2
+ with the main triple (s, r, o) into a message pass-                                                         12              69
+                                                                                                                                          1 2         07      70
+                                                                                                                                       P8
+                                                                                                  9
+                                                                                                P6        P5             Q8                     Q8          Q2
+ ing process. To do this, we extend Equation 4
+ by combining the edge-type embedding hr with a                                                    r pairs
+                                                                                             qualifier   qr1 are q
+                                                                                                                 then
+                                                                                                                   v1
+                                                                                                                        q
+                                                                                                                      aggregated
+                                                                                                                          r2
+                                                                                                                                 via a o
+                                                                                                                                qv2   position-                                            V
+ fixed-length vector hq representing qualifiers asso-                                        invariant summation function and passed through a
+ ciated with a particular relation r between nodes u                                         parameterized ϕqprojection Wq : ϕq
+ and v. The resultant equation is thus:
+                                                                                                                             ∑
+                                                                                                                             X
+                                                                                                      hq = Wq                               φq (hqr , hqv )         (7)
+                                                                                                                                                                                          ..
+
+
+
+                                                                                                                                                                          StarE Encoder
+                                                                                        
+                               X                                                                                            W jrvu
+                                                                                                                      (qr,qv)∈Q
+                                                                                                                                  q
+     hv = f                               Wλ(r) φr (hu , γ(hr , hq )vu )
+                        (u,r)∈N (v)                                                             This formalisation allows to (i) incorporate an
+                                                                                                                       γ
+                                                         (5)                                 arbitrary number of qualifier pairs and (ii) can take                                         R
+        where γ(·) is a function that combines the main                                      into account whether entities/relations occur in the
+                                                                                                                      ϕr
+     relation representation with the representation of                                      main triple or the qualifier pairs. S TAR E is the first
+     its qualifiers, e.g., concatenation [hr , hq ], element-                                GNN model for representation learning of hyper-
+                                                                                                                    Wλ
+     wise multiplication hr hrq , or weighted sum:                                           relational KGs that has these   characteristics.
+                                                                                                                    (r)                                                                   ..
+                                                                                                S TAR E for Link Prediction. S TAR E is a gen-
+               γ(hr , hq ) = α                      hr + (1 − α)               hq    (6)     eral representation learning
+                                                                                                                      ∑     framework for captur-
+                                                                                             ing the structure of hyper-relational graphs, and
+        where α is a hyperparameter that controls the                                        thus can be applied to multiple
+                                                                                                                       s        downstream tasks.
+                                                                                                                           Q937
+     flow of information from qualifier vector hq to hr .                                    In this work, we focus on LP and leave other tasks
+        Finally, the qualifier vector hq is obtained                                         such as node classification for future work. In LP,
+     through a composition φq of a qualifier relation                                        given a query (s, r, Q), the task is to predict an
+     hqr and qualifier entity hqv . The composition func-                                    entity corresponding to the object position o.
+     tion φq may be any entity-relation function akin                                           Our link prediction model (see Fig. 3) is com-
+     to φ (Equation 4). The representations of different                                     posed of two parts namely (i) a S TAR E based
+
+                                                                                         7349
+ Table 1: Datasets - E in quals (R in quals) denote the amount of entities (relations) appearing only in qualifiers.
+
+    Dataset         Statements      w/ Quals (%)      Entities      Relations   E in quals   R in quals    Train    Valid     Test
+    WD50K             236,507      32,167 (13.6%)      47,156         532         5460          45        166,435   23,913   46,159
+    WD50K (33)        102,107      31,866 (31.2%)      38,124         475         6463          47         73,406   10,568   18,133
+    WD50K (66)         49,167      31,696 (64.5%)      27,347         494         7167          53        35,968     5,154    8,045
+    WD50K (100)        31,314      31,314 (100%)       18,792         279         7862          75        22,738     3,279    5,297
+    WikiPeople        369,866       9,482 (2.6%)       34,839         375          416           35       294,439   37,715   37,712
+    JF17K             100,947      46,320 (45.9%)      28,645         322         3652          180        76,379      -     24,568
+
+
+
+encoder, and (b) a Transformer (Vaswani et al.,                        qualifier. This fact renders WikiPeople less sensi-
+2017) based decoder similar to CoKE (Wang et al.,                      tive to hyper-relational models as performance on
+2019a), which are jointly trained. We initialize two                   triple-only facts dominates the overall score.
+embedding matrices R, V corresponding to rela-                            The authors of JF17K reported3 the dataset to
+tions (R), and entities (V) present in the dataset2 .                  contain redundant entries. In our own analysis,
+In every iteration, S TAR E updates the embeddings                     we detected that about 44.5% of the test statements
+(R̄, V̄) by message passing across every edge in the                   share the same main (s, r, o) triple as the train state-
+training set. In the decoding step, we first linearize                 ments. We consider this fact as a major data leak-
+the given query, and use the updated embeddings                        age which allows triple-based models to memorize
+(R̄, V̄) to encode the entities and relations within                   subjects and objects appearing in the test set.
+it. Then, this linearized sequence is passed through                      To alleviate the above problems, we propose
+the Transformer block, whose output is averaged                        a new dataset, WD50K, extracted from Wikidata
+to get a fixed-dimensional vector representation                       statements. The following steps are used to sam-
+of the query. The vector is then passed through a                      ple our dataset from the Wikidata RDF dump of
+fully-connected layer, multiplied with V̄ and then                     August 2019 4 . We begin with a set of seed nodes
+passed through a sigmoid, to obtain a probability                      corresponding to entities from FB15K-237 having
+distribution over all entities. Thereafter, it is trivial              a direct mapping in Wikidata (P646 ”Freebase
+to retrieve the top n candidate entities for the o                     ID”). Then, for each seed node, all statements
+position in the query.                                                 whose main object and qualifier values correspond
+    Note that we can use different decoders in this                    to wikibase:Item are extracted. This step re-
+architecture. An explanation and evaluation of few                     sults in the removal of all literals in object position.
+decoders is provided in Appendix D.                                    Similarly, all literals are filtered out from the qual-
+                                                                       ifiers of the obtained statements. To increase the
+5        WD50K Dataset                                                 connectivity in the statements graph, all the entities
+Recent approaches (Guan et al., 2019; Liu et al.,                      mentioned less than twice are dropped.
+2020; Rosso et al., 2020) for embedding hyper-                            All the statements of WD50K are randomly split
+relational KGs often use WikiPeople and JF17K                          into the train, test, and validation sets. To elim-
+as benchmarking datasets. We advocate that those                       inate test set leakages we remove all statements
+datasets can not fully capture the task complexity.                    from train and validation sets that share the same
+   In WikiPeople, about 13% of statements contain                      main triple (s,p,o) with test statements. Finally, we
+at least one literal. Literals (e.g. numeric values,                   remove statements from the test set that contain
+date-time instances or other strings, etc) in KGs are                  entities and relations not present in the train or val-
+conventionally ignored (Rosso et al., 2020) by em-                     idation sets. WD50K contains 236,507 statements
+bedding approaches, or are incorporated through                        describing 47,156 entities with 532 relations where
+specific means (Kristiadi et al., 2019). However, af-                  about 14% of statements have at least one quali-
+ter removing statements with literals, less than 3%                    fier pair. See Table 3, and Appendix A for further
+of the remaining statements contain any qualifier                      details. The dataset is publicly available5 .
+pairs. Out of those, about 80% possess only one                             3
+                                                                           http://www.site.uottawa.ca/˜yymao/
+     2                                                                 JF17K/
+     As mentioned in Section 3, while pre-processing, we add
+                                                                         4
+inverse and self-loop relations to the graph. Note, we retain the          https://dumps.wikimedia.org/
+same set of qualifiers as in the original fact while generating        wikidatawiki/20190801/
+                                                                         5
+inverse hyper-relational facts.                                            https://zenodo.org/record/4036498
+
+                                                                 7350
+Table 2: Link prediction on WikiPeople and JF17K. Results of m-TransH, RAE, NaLP-Fix and HINGE are taken
+from (Rosso et al., 2020). Best results among hyper-relational models are in bold.
+
+                                                     WikiPeople                            JF17K
+Exp       Method
+ #                                        MRR      H@1       H@5       H@10    MRR      H@1      H@5     H@10
+    1     m-TransH                        0.063    0.063          -    0.300   0.206    0.206      -      0.463
+    1     RAE                             0.059    0.059          -    0.306   0.215    0.215      -      0.469
+    1     NaLP-Fix                        0.420    0.343          -    0.556   0.245    0.185      -      0.358
+    1     HINGE                           0.476    0.415          -    0.585   0.449    0.361      -      0.624
+ 1,4      Transformer (H)                 0.469    0.403    0.538      0.586   0.512    0.434   0.593     0.665
+ 1,4      S TAR E (H) + Transformer(H)    0.491    0.398    0.592      0.648   0.574    0.496   0.658     0.725
+    4     Transformer (T)                 0.474    0.419    0.532      0.575   0.537    0.473   0.606     0.663
+    4     S TAR E (T) + Transformer (T)   0.493    0.400    0.592      0.648   0.562    0.493   0.637     0.702
+
+
+6       Experiments                                        former based decoder directly uses the randomly
+                                                           initialized embedding matrices without the S TAR E
+In this section, we discuss the setup and results
+                                                           encoder. We call this model Transformer (H),
+of multiple experiments conducted towards (i) as-
+                                                           and the one with the S TAR E encoder S TAR E (H) +
+sessing the performance of our proposed approach
+                                                           Transformer (H). Here (H) represents that the in-
+on the link prediction task, and (ii) analyzing the
+                                                           put to the model is a hyper-relational fact. Later, we
+effects of including hyper-relational information
+                                                           also experiment with triples as input and represent
+during link prediction.
+                                                           them with (T) (see Sec. 6.4).
+6.1      Evaluating S TAR E on the LP Task                    Evaluation: For all the systems discussed
+In this experiment, we evaluate our proposed ap-           above, we report various performance metrics
+proach on the task of LP over hyper-relational             when predicting the subject and object of hyper-
+graphs. We designed it to both compare S TAR E             relational facts. We adopt the filtered setting intro-
+with the state of the art algorithms, and to better        duced in (Bordes et al., 2013) for computing mean
+understand the contribution of the S TAR E encoder.        reciprocal rank (MRR) and hits at 1, 5, and 10
+   Datasets: We use WikiPeople6 and JF17K7 , de-           (H@1, H@5, H@10). The metrics are computed
+spite their design flaws (see Sec. 5) to illustrate the    for subject and object prediction separately and are
+performance differences with existing approaches.          then averaged.
+We also provide a benchmark of our approach on                Training: We train the model in 1-N setting us-
+the WD50K dataset introduced in this article. Note         ing binary cross entropy loss with label smoothing
+that as described by (Rosso et al., 2020), we drop         as in (Dettmers et al., 2018; Vashishth et al., 2020)
+all statements containing literals in WikiPeople.          with Adam (Kingma and Ba, 2015) optimizer for
+Further datasets statistics are presented in Table 1.      500 epochs on WikiPeople and for 400 epochs on
+   Baselines: In this experiment, we com-                  JF17K and WD50K datasets. Hyperparameters
+pare against previous hyper-relational approaches          were selected by manual fine tuning with further
+namely: (i) m-TransH (Wen et al., 2016), ii)               details in Appendix C. S TAR E is implementated
+RAE (Zhang et al., 2018), (iii) NaLP-Fix (an               with PyTorch Geometric (Fey and Lenssen, 2019)
+improved version of NaLP (Guan et al., 2019)               and is publicly available here8 .
+as proposed in (Rosso et al., 2020)), and (iv)                Results and Discussion: The results of this ex-
+HINGE (Rosso et al., 2020).                                periment can be found in Table 2. We observe that
+   To assess the significance of the S TAR E encoder,      the S TAR E encoder based model outperforms the
+we also train a simpler model where the Trans-             other hyper-relational models across WikiPeople
+    6
+                                                           and JF17K. On JF17K, S TAR E (H) + Transformer
+    Downloaded from:    https://github.com/
+gsp2014/NaLP/tree/master/data/WikiPeople                   (H) reports a gain of 11.3 (25%) MRR points, 13
+  7
+    Downloaded    from:         https://www.               (33%) H@1, and 7.8 (12%) H@10 points when
+dropbox.com/sh/ryxohj363ujqhvq/
+                                                              8
+AAAoGzAElmNnhXrWEj16UiUga?dl=0                                    https://github.com/migalkin/StarE
+
+                                                     7351
+        Table 3: Link prediction on WD50K graphs with different ratio of qualifiers. Best results are in bold.
+
+Exp     Dataset →                              WD50K               WD50K (33)                WD50K (66)             WD50K (100)
+ #      Method ↓                       MRR     H@1     H@10    MRR      H@1      H@10    MRR     H@1     H@10    MRR     H@1     H@10
+  4     Baseline (Transformer (T))     0.275   0.207   0.404   0.218    0.158    0.334   0.270   0.197   0.417   0.351   0.261   0.530
+  4     S TAR E (T) + Transformer(T)   0.308   0.228   0.465   0.246    0.173    0.388   0.297   0.212   0.470   0.380   0.276   0.584
+  4     NaLP-Fix                       0.177   0.131   0.264   0.204    0.164    0.277   0.334   0.284   0.423   0.458   0.398   0.563
+  4     HINGE                          0.243   0.176   0.377   0.253    0.190    0.372   0.378   0.307   0.512   0.492   0.417   0.636
+1,2,4   Baseline (Transformer (H))     0.286   0.222   0.406   0.276    0.227    0.371   0.404   0.352   0.502   0.562   0.499   0.677
+1,2,4   S TAR E (H) + Transformer(H)   0.349   0.271   0.496   0.331    0.268    0.451   0.481   0.420   0.594   0.654   0.588   0.777
+
+
+
+compared to the next-best approach. Recall that                        66%, and 100% of such hyper-relational facts, re-
+JF17K suffers from a major test set leakage (Sec. 5),                  spectively. We use the same experimental setup as
+which we investigate in greater detail in Exp. 4                       the one discussed in the previous section. Table 3
+(Sec. 6.4) below. On WikiPeople, HINGE has a                           presents the result of this experiment.
+higher H@1 score than S TAR E (H) + Transformer                           We observe that across all metrics, S TAR E (H) +
+(H). However, its H@10 is lower than H@5 of our                        Transformer (H) performs increasingly better than
+approach, i.e., top five predictions of the S TAR E                    Transformer (H), as the ratio of qualifier pairs in-
+model are more likely to contain a correct answer                      creases in the dataset. Concretely, the difference
+than top 10 predictions of HINGE. We can thus                          in their H@1 scores is 4.1, 6.8, and 8.9 points on
+claim our S TAR E based model to be competitive                        WD50K (33), WD50K (66), and WD50K (100) re-
+with, if not outperforming the state of the art on the                 spectively. These and the Sec. 6.1 results confirm
+task of link prediction over hyper-relational KGs,                     that S TAR E is better suited to utilize the qualifier
+albeit on less-than-ideal baselines.                                   information available in the KG, (ii) which when
+   We further present the performance of our ap-                       leveraged by a transformer decoder, outperforms
+proach as a baseline on the WD50K dataset in Ta-                       other hyper-relational LP approaches, and (iii) that
+ble 3. With an MRR score of 0.349, H@1 of 0.271,                       S TAR E’s positive effects increases as the amount
+and H@10 of 0.496, we find that the task is far from                   of qualifiers in the task increases.
+solved, however, the S TAR E-based approaches pro-
+vide effective, non-trivial baselines.                                 6.3      Impact of Number of Qualifiers per
+   Note that Transformer (H) (without S TAR E) also                             Statement
+performs competitively to HINGE. This suggests                         In WD50K, as in Wikidata, the number of qualifiers
+that the aforementioned gains in metrics of our ap-                    corresponding to a statement varies significantly
+proach cannot all be attributed to S TAR E’s innate                    (see Appendix A). In this experiment, we intend to
+ability to effectively encode the hyper-relational                     quantify its effect on the model performance.
+information. That said, upon comparing the per-                           To do so, we create multiple variants of
+formance of S TAR E (H) + Transformer (H) and                          WD50K, each containing statements with up to
+Transformer (H), we find that using S TAR E is con-                    n qualifiers(n ∈ [1, 6]). In other words, for a given
+sistently advantageous across all the datasets.                        number n, we collect all the statements which have
+                                                                       less than n qualifiers. If a statement contains more
+6.2     Impact of Ratio of Statements with and                         than n qualifiers, we arbitrarily choose n qualifiers
+        Without Qualifier Pairs                                        amongst them. Thus, the total number of facts
+Based on the relatively high performance of Trans-                     remains the same across these variants. Figure 4
+former (H) (without the encoder) in the previous                       presents the result of this experiment.
+experiment, we study the relationship between the                         For all the datasets, we find that two qualifier
+amount of hyper-relational information (qualifiers),                   pairs are enough for our model performance to sat-
+and the ability of S TAR E to incorporate it for the LP                urate. This might be an attribute of the underlying
+task. Here, we sample datasets from WD50K, with                        characteristic of the dataset or the model’s inability
+varying ratio of facts with qualifier pairs to the total               to aggregate information from longer statements.
+number of facts in the KG. Specifically, we sample                     We leave the further analysis of this for the future
+three datasets namely, WD50K (33), WD50K (66),                         work. However, we observe that in case of WD50K
+and WD50k (100) containing approximately 33%,                          and other datasets, S TAR E (H) + Transformer (H)
+
+                                                               7352
+                      metric = MRR                         metric = H@1                         metric = H@5                                metric = H@10
+       0.8
+       0.7
+       0.6
+vals   0.5
+       0.4
+       0.3
+       0.2
+             1   2      3      4     5    6       1   2       3       4   5    6      1   2       3       4     5     6     1           2       3       4      5     6
+                        qual pairs                           qual pairs                          qual pairs                                     qual pairs
+                     DATASET         wd50k(100)           wd50k(66)       wd50k(33)           wd50k           MODEL             StarE               Trf(S)
+
+Figure 4: Statement length experiment. S TAR E (H) + Transformer (H) saturates after two qualifiers with slightly
+increase, whereas Transformer (H) is unstable in handling qualifiers.
+
+
+slightly improves or remains stable with increase                                  in (Bordes et al., 2013) for triple-based LP task.
+of statement length, while Transformer (H) shows                                   We thus perform another experiment after cleaning
+degradation in performance.                                                        JF17K from the assumed data leakage and report
+                                                                                   the results in Table 4 below.
+6.4          Comparison to Triple Baselines
+                                                                                   Table 4: StarE (H) + Transformer (H) denoted as (H)
+To further understand the role of qualifier in-                                    and Transformer (T) as (T) on the original JF17K and
+formation in the LP task, we design an exper-                                      cleaned JF17K
+iment to gauge the performance difference be-
+tween models on hyper-relational KG and triple-                                                   JF17K (original)                  JF17K (cleaned)
+based KG. Concretely, we create a new triple-                                                         H               T                     H                 T
+only dataset by pruning all qualifier information
+from the statements in WikiPeople, JF17K, and                                         MRR         0.574             0.534           0.376                    0.334
+WD50K. That is, two statements that describe                                          H@1         0.496             0.471           0.278                    0.242
+the same main fact (s, r, o, {(qr1 , qv1 ), (qr2 , qv2 )}                             H@5         0.658             0.602           0.485                    0.428
+and (s, r, o, {(qr3 , qv3 ), (qr4 , qv4 )}) are reduced                               H@10        0.725             0.661           0.582                    0.514
+to one triple (s, r, o). Thus, the overall amount of
+distinct entities and relations is reduced, but the                                   We observe a drastic performance drop of about
+amount of subjects and objects in main triples for                                 20 MRR points in both models which provide ex-
+the LP task is the same.                                                           perimental evidence of the flaws discussed in Sec. 5.
+    We introduce S TAR E (T) + Transformer (T), a                                  We encourage future works in this domain to re-
+model for this experiment. S TAR E (T) is similar to                               frain from using these datasets in experiments.
+CompGCN (Vashishth et al., 2020), and can only                                        In the case of WD50K (where about 13% of
+model triple-based (s, r, o) facts. Since inputs to                                facts have qualifiers) the S TAR E (H) + Transformer
+the Transformer decoder are linearized queries, we                                 (H) yields about 16%, 23%, and 11% of relative
+can trivially implement Transformer (T) by ignor-                                  improvement over the best performing triple-only
+ing qualifier pairs during this linearization. The                                 baseline across MRR, H@1 and H@10, respec-
+results are available in Table 2, and Table 3.                                     tively (see Table 3). Akin to the previous experi-
+    We observe that triple-only baselines yield com-                               ment, we observe that increasing the ratio of hyper-
+petitive results on JF17K and WikiPeople com-                                      relational facts in the dataset leads to even higher
+pared to hyper-relational models (See Table 2).                                    performance boosts. In particular, on WD50K
+As WikiPeople contains less than 3% of hyper-                                      (100), the H@1 of our hyper-relational model is
+relational facts, the biggest contribution to the over-                            higher than the H@10 of the triple baseline. This
+all performance is dominated by the triple-only                                    difference corresponds to 30 MRR and 32 H@1
+performance. We attribute the strong performance                                   points which is about 85% and 123% relative im-
+of the triple-only baseline on JF17K to the iden-                                  provement, respectively.
+tified data leakage pertaining to this dataset. In                                    Based on the above observations we therefore
+other words, JF17K in its hyper-relational form ex-                                conclude, that information in hyper-relational facts
+hibits similar issues identified by (Akrami et al.,                                indeed helps to better predict subjects and objects
+2020) as in FB15k and WN18 datasets proposed                                       in the main triples of those facts.
+
+                                                                              7353
+7   Conclusion                                             approaches for question answering over knowledge
+                                                           graphs. CoRR, abs/1907.09361.
+We presented S TAR E, an instance of the message
+passing framework for representation learning over       William W. Cohen, Haitian Sun, R. Alex Hofer, and
+                                                           Matthew Siegler. 2020. Scalable neural methods for
+hyper-relational KGs. Experimental results suggest         reasoning with a symbolic knowledge base. In Inter-
+that S TAR E performs competitively on link predic-        national Conference on Learning Representations.
+tion tasks over existing hyper-relational approaches
+                                                         Tim Dettmers, Pasquale Minervini, Pontus Stenetorp,
+and greatly outperforms triple-only baselines. In          and Sebastian Riedel. 2018. Convolutional 2d
+the future, we aim at applying S TAR E for node            knowledge graph embeddings. In Proceedings of
+and graph classification tasks as well as extend our       the Thirty-Second AAAI Conference on Artificial In-
+approach to large-scale KGs.                               telligence, pages 1811–1818.
+   We also identified significant flaws in existing      Mohnish Dubey, Debayan Banerjee, Abdelrahman Ab-
+link prediction datasets and proposed WD50K, a            delkawi, and Jens Lehmann. 2019. Lc-quad 2.0: a
+novel, Wikidata-based hyper-relational dataset that       large dataset for complex question answering over
+                                                          wikidata and dbpedia. In International Semantic
+is closer to real-world graphs and better captures        Web Conference.
+the complexity of the link prediction task. In the
+future, we plan to enrich WD50K entities with class      Bahare Fatemi, Perouz Taslakian, David Vazquez, and
+                                                           David Poole. 2020. Knowledge hypergraphs: Pre-
+labels and probe it against node classification tasks.     diction beyond binary relations. In Proceedings of
+                                                           the Twenty-Ninth International Joint Conference on
+Acknowledgments                                            Artificial Intelligence, IJCAI-20, pages 2191–2197.
+We thank the Center for Information Services and         Matthias Fey and Jan Eric Lenssen. 2019. Fast
+High Performance Computing (ZIH) at TU Dres-              graph representation learning with pytorch geomet-
+den for generous allocations of computer time. We         ric. CoRR, abs/1903.02428.
+acknowledge the support of the following projects:       Johannes Frey, Kay Müller, Sebastian Hellmann, Er-
+SPEAKER (FKZ 01MK20011A), JOSEPH (Fraun-                   hard Rahm, and Maria-Esther Vidal. 2019. Evalu-
+hofer Zukunftsstiftung), H2020 Cleopatra (GA               ation of metadata representations in RDF stores. Se-
+                                                           mantic Web, 10(2):205–229.
+812997), ML2R (FKZ 01 15 18038 A/B/C), ML-
+win (01IS18050 D/F), ScaDS (01IS18026A), TAI-            Justin Gilmer, Samuel S. Schoenholz, Patrick F. Riley,
+LOR (GA 952215).                                            Oriol Vinyals, and George E. Dahl. 2017. Neural
+                                                            message passing for quantum chemistry. In Proceed-
+                                                            ings of the 34th International Conference on Ma-
+                                                            chine Learning, ICML 2017, Sydney, NSW, Australia,
+References                                                  6-11 August 2017, volume 70 of Proceedings of Ma-
+Farahnaz Akrami, Mohammed Samiul Saeef,                     chine Learning Research, pages 1263–1272. PMLR.
+  Qingheng Zhang, Wei Hu, and Chengkai Li.               Saiping Guan, Xiaolong Jin, Yuanzhuo Wang, and
+  2020. Realistic re-evaluation of knowledge graph         Xueqi Cheng. 2019. Link prediction on n-ary re-
+  completion methods: An experimental study. CoRR,         lational data. In The World Wide Web Conference,
+  abs/2003.08001.                                          WWW 2019, pages 583–593.
+Ivana Balazevic, Carl Allen, and Timothy M.              Olaf Hartig. 2017. Foundations of rdf? and sparql? (an
+   Hospedales. 2019. Tucker: Tensor factorization for      alternative approach to statement-level metadata in
+   knowledge graph completion. In EMNLP-IJCNLP             RDF). In Proceedings of the 11th Alberto Mendel-
+   2019, pages 5184–5193.                                  zon International Workshop on Foundations of Data
+                                                           Management and the Web.
+Yoshua Bengio, Jérôme Louradour, Ronan Collobert,
+  and Jason Weston. 2009. Curriculum learning. In        Hiroaki Hayashi, Zecong Hu, Chenyan Xiong, and Gra-
+  Proceedings of the 26th Annual International Con-        ham Neubig. 2019. Latent relation language models.
+  ference on Machine Learning, page 41–48.                 CoRR, abs/1908.07690.
+Antoine Bordes, Nicolas Usunier, Alberto Garcı́a-        Ali Ismayilov, Dimitris Kontokostas, Sören Auer, Jens
+  Durán, Jason Weston, and Oksana Yakhnenko.              Lehmann, and Sebastian Hellmann. 2018. Wiki-
+  2013. Translating embeddings for modeling multi-         data through the eyes of dbpedia. Semantic Web,
+  relational data. In Advances in Neural Information       9(4):493–503.
+  Processing Systems, pages 2787–2795.
+                                                         Shaoxiong Ji, Shirui Pan, Erik Cambria, Pekka Martti-
+Nilesh Chakraborty, Denis Lukovnikov, Gaurav Ma-           nen, and Philip S. Yu. 2020. A survey on knowledge
+  heshwari, Priyansh Trivedi, Jens Lehmann, and Asja       graphs: Representation, acquisition and applications.
+  Fischer. 2019. Introduction to neural network based      CoRR, abs/2002.00388.
+
+                                                    7354
+Diederik P. Kingma and Jimmy Ba. 2015. Adam: A              International Conference, ESWC 2018, Heraklion,
+  method for stochastic optimization. In 3rd Inter-         Crete, Greece, June 3-7, 2018, Proceedings, pages
+  national Conference on Learning Representations,          593–607.
+  ICLR 2015.
+                                                         Zhiqing Sun, Zhi-Hong Deng, Jian-Yun Nie, and Jian
+Thomas N. Kipf and Max Welling. 2017. Semi-                Tang. 2019. Rotate: Knowledge graph embedding
+  supervised classification with graph convolutional       by relational rotation in complex space. In 7th Inter-
+  networks. In 5th International Conference on Learn-      national Conference on Learning Representations,
+  ing Representations, ICLR 2017, Toulon, France,          ICLR 2019.
+  April 24-26, 2017, Conference Track Proceedings.
+                                                         Kristina Toutanova and Danqi Chen. 2015. Observed
+Agustinus Kristiadi, Mohammad Asif Khan, Denis             versus latent features for knowledge base and text
+  Lukovnikov, Jens Lehmann, and Asja Fischer. 2019.        inference. In Proceedings of the 3rd Workshop on
+  Incorporating literals into knowledge graph embed-       Continuous Vector Space Models and their Compo-
+  dings. In The Semantic Web - ISWC 2019, volume           sitionality, pages 57–66.
+  11778 of Lecture Notes in Computer Science, pages
+  347–363. Springer.                                     Ke Tu, Peng Cui, Xiao Wang, Fei Wang, and Wenwu
+                                                           Zhu. 2018. Structural deep embedding for hyper-
+Yu Liu, Quanming Yao, and Yong Li. 2020. Generaliz-        networks. In Proceedings of the 23rd AAAI Confer-
+  ing tensor decomposition for n-ary relational knowl-     ence on Artificial Intelligence.
+  edge bases. In Proceedings of The Web Conference
+  2020, page 1104–1114.                                  Shikhar Vashishth, Soumya Sanyal, Vikram Nitin, and
+                                                           Partha Talukdar. 2020. Composition-based multi-
+Diego Marcheggiani and Ivan Titov. 2017. Encoding          relational graph convolutional networks. In Interna-
+  sentences with graph convolutional networks for se-      tional Conference on Learning Representations.
+  mantic role labeling. In Proceedings of the 2017
+  Conference on Empirical Methods in Natural Lan-        Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob
+  guage Processing, EMNLP 2017, Copenhagen, Den-           Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz
+  mark, September 9-11, 2017, pages 1506–1515.             Kaiser, and Illia Polosukhin. 2017. Attention is all
+Filipe Mesquita, Matteo Cannaviccio, Jordan                you need. In Advances in Neural Information Pro-
+   Schmidek, Paramita Mirza, and Denilson Bar-             cessing Systems NIPS 2017, pages 5998–6008.
+   bosa. 2019. Knowledgenet: A benchmark dataset         Petar Velickovic, Guillem Cucurull, Arantxa Casanova,
+   for knowledge base population.   In EMNLP-              Adriana Romero, Pietro Liò, and Yoshua Bengio.
+   IJCNLP 2019, pages 749–758. Association for             2018. Graph attention networks. In 6th Inter-
+   Computational Linguistics.                              national Conference on Learning Representations,
+Dai Quoc Nguyen, Tu Dinh Nguyen, Dat Quoc                  ICLR.
+  Nguyen, and Dinh Q. Phung. 2018. A novel embed-
+  ding model for knowledge base completion based on      Denny Vrandecic and Markus Krötzsch. 2014. Wiki-
+  convolutional neural network. In Proceedings of the      data: a free collaborative knowledgebase. Commun.
+  2018 Conference of the North American Chapter of         ACM, 57(10):78–85.
+  the Association for Computational Linguistics: Hu-
+                                                         Quan Wang, Pingping Huang, Haifeng Wang, Songtai
+  man Language Technologies, NAACL-HLT, pages
+                                                           Dai, Wenbin Jiang, Jing Liu, Yajuan Lyu, Yong Zhu,
+  327–333.
+                                                           and Hua Wu. 2019a. Coke: Contextualized knowl-
+Maximilian Nickel, Lorenzo Rosasco, and Tomaso A.          edge graph embedding. CoRR, abs/1911.02168.
+ Poggio. 2016. Holographic embeddings of knowl-
+ edge graphs. In Proceedings of the Thirtieth AAAI       Xiaozhi Wang, Tianyu Gao, Zhaocheng Zhu, Zhiyuan
+ Conference on Artificial Intelligence. AAAI Press.        Liu, Juanzi Li, and Jian Tang. 2019b.      KE-
+                                                           PLER: A unified model for knowledge embedding
+Thomas Pellissier-Tanon, Gerhard Weikum, and               and pre-trained language representation. CoRR,
+  Fabian Suchanek. 2020. Yago 4: A reason-able             abs/1911.06136.
+  knowledge base. In Extended Semantic Web Con-
+  ference, ESWC 2020.                                    Jianfeng Wen, Jianxin Li, Yongyi Mao, Shini Chen,
+                                                            and Richong Zhang. 2016. On the representation
+Paolo Rosso, Dingqi Yang, and Philippe Cudré-              and embedding of knowledge bases beyond binary
+  Mauroux. 2020. Beyond triplets: Hyper-relational          relations. In Proceedings of the Twenty-Fifth Inter-
+  knowledge graph embedding for link prediction. In         national Joint Conference on Artificial Intelligence,
+  Proceedings of The Web Conference 2020, page              IJCAI 2016, pages 1300–1307.
+  1885–1896.
+                                                         Wenhan Xiong, Jingfei Du, William Yang Wang, and
+Michael Sejr Schlichtkrull, Thomas N. Kipf, Peter         Veselin Stoyanov. 2020. Pretrained encyclopedia:
+  Bloem, Rianne van den Berg, Ivan Titov, and Max         Weakly supervised knowledge-pretrained language
+  Welling. 2018. Modeling relational data with graph       model. In International Conference on Learning
+  convolutional networks. In The Semantic Web - 15th      Representations.
+
+                                                     7355
+Keyulu Xu, Weihua Hu, Jure Leskovec, and Stefanie
+  Jegelka. 2019. How powerful are graph neural net-
+  works? In 7th International Conference on Learn-
+  ing Representations, ICLR 2019, New Orleans, LA,
+  USA, May 6-9, 2019.
+Bishan Yang, Wen-tau Yih, Xiaodong He, Jianfeng
+  Gao, and Li Deng. 2015. Embedding entities and
+  relations for learning and inference in knowledge
+  bases. In 3rd International Conference on Learning
+  Representations, ICLR 2015.
+Richong Zhang, Junpeng Li, Jiajie Mei, and Yongyi
+  Mao. 2018. Scalable instance reconstruction in
+  knowledge bases via relatedness affiliated embed-
+  ding. In The World Wide Web Conference, WWW
+  2018, pages 1185–1194.
+Ruochi Zhang, Yuesong Zou, and Jian Ma. 2020.
+  Hyper-sagnn: a self-attention based graph neural
+  network for hypergraphs. In International Confer-
+  ence on Learning Representations.
+
+
+
+
+                                                   7356
+A                   Further details on WD50K
+                                                                                     4
+                                                                                10
+In contrast with Freebase which is no longer sup-
+ported nor updated, we choose Wikidata as the                                        3
+source KG for our dataset since it has an active                                10
+
+                                                                      # nodes
+community and has seen contributions from various                                    2
+companies that merge their knowledge with it. Ad-                               10
+ditionally, many new NLP tasks (Xiong et al., 2020;
+                                                                                     1
+Hayashi et al., 2019; Chakraborty et al., 2019), as                             10
+well as datasets (Wang et al., 2019b; Mesquita et al.,
+                                                                                     0
+2019; Dubey et al., 2019), are using Wikidata as a                              10
+reference KG.                                                                            0      200      400      600      800   1000
+   The combined statistics of our dataset are pre-                                           Figure 6: In-degree distribution
+sented in Table 1. WD50k consists of 47,156 enti-
+ties, and 532 relations, amongst which 5,460 enti-
+ties and 45 relations are found only within qualifier                 B              Sparse Representation
+(qp , qe ) pairs. Fig. 5 illustrates how qualifiers are
+distributed among statements, i.e., 236,393 state-                                  Sparse Triple Representation
+ments (99.9%) contain up to five qualifiers whereas                               s      Q937          ...     ...
+remaining 114 statements in a long tail contain up                                o      Q206702       ...     ...
+to 20 qualifiers. Fig. 6 illustrates the in-degree dis-                           r      P69           ...     ...
+                                                                                index         k        k+1     k+2
+               10
+                    5
+                                                                                     Sparse Qualiﬁer Representation
+                                                                                index        k             k        ...
+               10
+                    4
+                                                                                  qr     P812          P512         ...
+                                                                                  qv     Q413          Q849697      ...
+
+# statements
+                    3
+               10
+                                                                      Figure 7: Sparse representation for hyper-relational
+                    2                                                 facts. Each fact has a unique integer index k which is
+               10
+                                                                      shared between two COO matrices, i.e., the first one is
+                    1
+                                                                      for main triples, the second one is for qualifiers. Quali-
+               10                                                     fiers that belong to the same fact share the index k.
+
+                        0 1 2 3 4 5 6 7 8 9 101112131516171920            Storing full adjacency matrices of large KGs is
+                                                                      impractical due to O(|V|2 ) memory consumption.
+                    Figure 5: Number of qualifiers per statement      GNNs encourage using sparse matrix representa-
+                                                                      tions and adopting sparse matrices is shown (Cohen
+tribution (with 50 bins, values higher than 1000                      et al., 2020) to be scalable to graphs with millions
+are omitted) of the WD50K graph structure where                       of edges. As illustrated in Figure 7, we employ
+most of the nodes have in-degrees up to 200.                          two sparse COO matrices to model hyper-relational
+   Recall that we augmented our dataset to reduce                     KGs. The first COO matrix is of a standard format
+test set leakage by removing all instances from the                   with rows containing indices of subjects, objects,
+train, and validation sets whose main triple (s, p, o)                and relations associated with the main triple of a
+can be found in the test instances (Sec. 5). Another                  hyper-relational fact.
+form of test leakage, as discovered in (Toutanova                         In addition, we store index k that uniquely iden-
+and Chen, 2015), may still persist in our dataset.                    tifies each fact. The second COO matrix contains
+To estimate this, we count the instances in the test                  rows of qualifier relations qr and entities qe that
+set whose main triple’s ”direct” inverse (o, p, s),                   are connected to their main triple (and the overall
+or ”semantic” inverse (based on the relation P1696                    hyper-relational fact) through the index k, i.e., if
+in Wikidata, i.e., inverse of) is present in the train                a fact has several qualifiers those columns corre-
+set. This amounts to less than 4% (1.6k out of 46k)                   sponding to the qualifiers of the fact will share the
+instances in the test set.                                            same index k. The overall memory consumption
+
+                                                                   7357
+is therefore O(|E| + |Q|) and scales linearly to the        Infrastructure and Parameters. We train all
+total number of qualifiers |Q|. Given that most          models on one Tesla V100 GPU. Due to a large
+open-domain KGs rarely qualify each fact, e.g.,          number of parameters, owing to large trainable em-
+as of August 2019, out of 734M Wikidata state-           bedding matrices, it is advisable to a GPU with
+ments approximately 128M (17.4%) have at least           at least 12GB of VRAM. Running S TAR E (H) +
+one qualifier, this sparse qualifier representation      Transformer (H) models with the selected hyper-
+saves limited GPU memory.                                params on WD50K requires approximately 2 days
+                                                         to train and has 10.8M parameters9 ; on JF17k the
+C    Hyperparameters                                     model has 7.1M parameters and takes about 10
+We tuned the model (S TAR E encoder with Trans-          hours to train; on WikiPeople the model has 8.2M
+former decoder) on the validation set using the          parameters which we run for 500 epochs and takes
+hyperparameters reported in Table 5. Implemen-           about 4 days.
+tations of mult, ccorr, and rotate functions in φq          StarE (H) + Transformer (H) models on reduced
+and φr correspond to DistMult (Yang et al., 2015),       datasets: the model corresponding to WD50K (33)
+circular correlation (Nickel et al., 2016), and Ro-      has 9M parameters and takes 20 hours to train
+tatE (Sun et al., 2019), respectively.                   while WD50K model has 6.8M parameters and
+                                                         takes about 9 hours to train. In case of WD50K
+Table 5: This table reports the major hyperparameters    (100), the model has 5M parameters and takes 5
+of our approach, and their corresponding bounds. Note
+                                                         hours to train.
+that ”Trf” refers to Transformers. Selected values are
+in bold.
+                                                         D        Decoders
+ Parameter                         Value                 As an additional experiment, we pair S TAR E with
+ S TAR E layers                  {1, 2}                  different decoders and evaluate them over WD50K
+ Embedding dim                {100, 200}                 datasets. Along with the main reported model de-
+ Batch size                 {128, 256, 512}              noted as StarE + Trf, we implemented two CNN-
+ Learning rate          {0.0001, 0.0005, 0.001}          based decoders and another Transformer-based de-
+ φq                        mult, ccorr, rotate           coder. All models are trained with the same en-
+ φr                        mult, ccorr, rotate           coder hyperparameters as chosen in the main re-
+ γ                     weighted sum concat, mul          ported model.
+ Weighted sum α            [0.0, 1.0] step 0.1              StarE + ConvE relies on the ConvE (Dettmers
+ Quals aggregation            sum, mean                  et al., 2018)-like decoder but expanded for state-
+ Trf layers                      {1, 2}                  ments with qualifiers. Given a query (s, r, {(qri ,
+ Trf hidden dim             {256, 512, 768}              qvi ), ... }), we stack entities and relations em-
+ Trf heads                       {2, 4}                  beddings row-wise and reshape the tensor into an
+ StarE dropout               {0.1, 0.2, 0.3}             image of size H × W . For instance, for a statement
+ Trf dropout                 {0.1, 0.2, 0.3}             with 6 qualifier pairs, i.e., query length of 14, and
+ Label smoothing               {0.0, 0.1}                an embedding size of 200, we obtain images of size
+                                                         40 × 70. We then apply a 2D convolutional layer
+                                                         with a 7 × 7 kernel for each image, apply ReLU,
+   The selected hyperparameters include two
+                                                         flatten the resulting tensor, and pass it through a
+S TAR E layers, embedding dimension of 200, batch
+                                                         fully-connected layer. We used 200 filters and the
+size of 128, Adam optimizer with 0.0001 learning
+                                                         learning rate was set to 0.001.
+rate and 0.1 label smoothing. φr and φq are rotate
+                                                            StarE + ConvKB is based on the Con-
+functions, γ(·) is a weighted sum function with
+                                                         vKB (Nguyen et al., 2018)-like decoder adjusted
+α of 0.8, qualifiers are aggregated using a simple
+                                                         for statements with qualifiers. Given a query (s,
+summation, and 0.3 dropout rate. We use 2-layer
+                                                         r, {(qri , qvi ), ... }), we stack entities and rela-
+Transformer block with the hidden dimension of
+                                                         tions embeddings row-wise and apply a 2D con-
+512, and 4 attention heads with 0.1 dropout rate
+                                                         volutional layer with a LQ × 7 kernel, e.g., for
+as our decoder. For WD50K and JF17K datasets
+                                                         queries of length 14 the kernel size is 14 × 7. We
+we set the maximum length of a hyper-relational
+                                                         then apply ReLU, flatten the resulting tensor, and
+fact to 15 (i.e., a statement can contain at most 6
+                                                             9
+qualifier pairs), and 7 for WikiPeople.                          According to a built-in PyTorch counter.
+
+                                                     7358
+                   Table 6: Effect of different decoders on the link prediction task over WD50K, and its variations.
+
+Dataset →                                        WD50K                           WD50K (33)                          WD50K (66)                        WD50K (100)
+Method ↓                               MRR        H@1       H@10          MRR           H@1      H@10         MRR          H@1        H@10        MRR         H@1          H@10
+S TAR E + Trf                          0.349      0.271      0.496        0.331         0.268     0.451       0.481        0.420      0.594      0.654        0.588        0.777
+S TAR E + ConvE                        0.341      0.260      0.496        0.323         0.254     0.456       0.460        0.392      0.590      0.627        0.550        0.772
+S TAR E + ConvKB                       0.323      0.241      0.479        0.316         0.247     0.448       0.448        0.377      0.584      0.621        0.544        0.763
+S TAR E + MskTrf                       0.341      0.262      0.489        0.324         0.260     0.446       0.479        0.417      0.595      0.649        0.579        0.774
+
+                          metric = MRR                              metric = H@1                              metric = H@5                             metric = H@10
+       0.8
+
+
+       0.6
+
+
+vals   0.4
+
+
+       0.2
+
+
+       0.0
+             wd50k(100) wd50k(66) wd50k(33)    wd50k   wd50k(100) wd50k(66) wd50k(33)    wd50k   wd50k(100) wd50k(66) wd50k(33)   wd50k   wd50k(100) wd50k(66) wd50k(33)   wd50k
+                             dataset                                   dataset                                   dataset                                  dataset
+                                                                                        sum        concat         mul
+
+
+                                                                      Figure 8: Gamma experiment.
+
+
+pass it through a fully-connected layer. We used                                                 cating model’s stability with respect to the choice
+200 filtersand the learning rate was set to 0.001.                                               of γ(·) function.
+   StarE + MskTrf denotes a Transformer decoder
+with an explicit [MASK] token at the object po-
+sition of each query. Given a query (s, r, {(qri ,
+qvi ), ... }), we extract relevant entities and relation
+embeddings and insert the [MASK] token, trans-
+forming it into (s, r, [MASK], {(qri , qvi ), ... }).
+We then pass it through the Transformer layers and
+retrieve the representation of the [MASK] token.
+Finally, the token representation is passed through
+a fully-connected layer. We trained the model with
+0.0001 as the learning rate.
+   Table 6 reports link prediction results on a va-
+riety of WD50K datasets with with different de-
+coders. The default StarE + Trf decoder generally
+attains superior results with biggest gains along
+H@1 metric.
+
+E            Relation-Qualifiers Aggregation
+In this experiment, we measure the impact of the
+choice of γ(·) function which is used for aggregat-
+ing representations of a relation and its qualifiers
+(see Eq. 5). To evaluate its impact we use S TAR E
+(H) + Transformer (H) models, on four WD50K
+datasets using three functions, i.e., concatenation
+[hr , hq ], element-wise multiplication hr hq , and
+weighted sum α hr + (1 − α) hq where α is
+fixed to 0.8.
+   The results are presented in Fig.8. We find that
+all the three settings have similar performance indi-
+
+                                                                                          7359
+

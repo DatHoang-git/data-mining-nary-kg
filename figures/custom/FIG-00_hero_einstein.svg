@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="560" height="520" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+      <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B326B" flood-opacity="0.09"/>
+      </filter>
+      <marker id="arrW" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#FFFFFF"/>
+            </marker><marker id="arrT" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4DB6AC"/>
+            </marker><marker id="arrO" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#FF8A65"/>
+            </marker>
+    </defs>
+
+  <!-- Subtle translucent orbital network background -->
+  <g fill="none" stroke="#FFFFFF">
+    <circle cx="280" cy="255" r="228" stroke-opacity="0.12" stroke-width="1.5"/>
+    <circle cx="280" cy="255" r="168" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="6,6"/>
+    <circle cx="280" cy="255" r="106" stroke-opacity="0.10" stroke-width="1.0"/>
+    <line x1="75" y1="145" x2="280" y2="62" stroke-opacity="0.13" stroke-width="1.2"/>
+    <line x1="485" y1="145" x2="280" y2="62" stroke-opacity="0.13" stroke-width="1.2"/>
+    <line x1="95" y1="385" x2="465" y2="395" stroke-opacity="0.10" stroke-width="1.2"/>
+    <circle cx="280" cy="62" r="5" fill="#FFFFFF" fill-opacity="0.18" stroke="none"/>
+    <circle cx="75" cy="145" r="4.5" fill="#4DB6AC" fill-opacity="0.28" stroke="none"/>
+    <circle cx="485" cy="145" r="4.5" fill="#FF8A65" fill-opacity="0.28" stroke="none"/>
+  </g>
+
+  <!-- Primary triple edge: Einstein -> Uni. Zurich -->
+  <line x1="176" y1="168" x2="368" y2="168" stroke="#FFFFFF" stroke-width="3.2" marker-end="url(#arrW)"/>
+  <rect x="220" y="138" width="114" height="24" rx="12" fill="#0B326B" fill-opacity="0.90" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2"/>
+  <text x="277" y="154" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">educated_at</text>
+
+  <!-- Node: Albert Einstein -->
+  <rect x="28" y="136" width="148" height="64" rx="14" fill="#0B326B" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="2.2"/>
+  <text x="102" y="164" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">Albert Einstein</text>
+  <text x="102" y="185" text-anchor="middle" font-size="11" fill="#CBE0FF">Chủ thể chính (h)</text>
+
+  <!-- Node: Uni. Zurich -->
+  <rect x="378" y="136" width="152" height="64" rx="14" fill="#0B326B" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="2.2"/>
+  <text x="454" y="164" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">Uni. Zurich</text>
+  <text x="454" y="185" text-anchor="middle" font-size="11" fill="#CBE0FF">Tân ngữ chính (t)</text>
+
+  <!-- Dashed teal connectors hanging from primary edge midpoint (277, 168) -->
+  <circle cx="277" cy="168" r="5" fill="#4DB6AC" stroke="#FFFFFF" stroke-width="1.5"/>
+  <path d="M 277,173 L 277.0,204.0 Q 277.0,212.0 269.0,212.0 L 178.0,212.0 Q 170.0,212.0 170.0,220.0 L 170,232" fill="none" stroke="#4DB6AC" stroke-width="2.2" stroke-dasharray="5,4" marker-end="url(#arrT)"/>
+  <path d="M 277,173 L 277.0,204.0 Q 277.0,212.0 285.0,212.0 L 376.0,212.0 Q 384.0,212.0 384.0,220.0 L 384,232" fill="none" stroke="#4DB6AC" stroke-width="2.2" stroke-dasharray="5,4" marker-end="url(#arrT)"/>
+
+  <!-- Qualifier Pill 1 -->
+  <rect x="74" y="240" width="192" height="50" rx="12" fill="#083B4C" fill-opacity="0.88" stroke="#4DB6AC" stroke-width="1.8"/>
+  <text x="170" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#4DB6AC">QUALIFIER 1</text>
+  <text x="170" y="280" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">degree: PhD</text>
+
+  <!-- Qualifier Pill 2 -->
+  <rect x="288" y="240" width="192" height="50" rx="12" fill="#083B4C" fill-opacity="0.88" stroke="#4DB6AC" stroke-width="1.8"/>
+  <text x="384" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#4DB6AC">QUALIFIER 2</text>
+  <text x="384" y="280" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">major: Physics</text>
+
+  <!-- Secondary faint dashed branch down-right: Einstein -> Nobel Prize (1921) routed cleanly left of Qualifier 1 -->
+  <path d="M 56,200 L 56.0,364.0 Q 56.0,378.0 70.0,378.0 L 222,378" fill="none" stroke="#FF8A65" stroke-width="2.2" stroke-dasharray="6,4" marker-end="url(#arrO)"/>
+  <rect x="82" y="346" width="96" height="23" rx="11" fill="#0B326B" fill-opacity="0.92" stroke="#FF8A65" stroke-width="1.2"/>
+  <text x="130" y="362" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FF8A65">won (F₂)</text>
+
+  <rect x="232" y="338" width="296" height="82" rx="13" fill="#2A1D28" fill-opacity="0.72" stroke="#FF8A65" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="380" y="364" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Nobel Prize in Physics</text>
+  <rect x="252" y="378" width="256" height="28" rx="9" fill="#0B326B" fill-opacity="0.82" stroke="#FF8A65" stroke-opacity="0.75" stroke-width="1.0"/>
+  <text x="380" y="396" text-anchor="middle" font-size="12" font-weight="600" fill="#FFD4C4">{time: 1921, place: Switzerland}</text>
+
+  <!-- Bottom caption badge -->
+  <rect x="128" y="452" width="304" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.13" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1"/>
+  <text x="280" y="473" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">Sự kiện Siêu quan hệ (Hyper-Relational KG)</text>
+</svg>

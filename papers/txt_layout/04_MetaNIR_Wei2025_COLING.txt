@@ -1,0 +1,775 @@
+              Inductive Link Prediction in N-ary Knowledge Graphs
+
+           Jiyao Wei, Saiping Guan* , Xiaolong Jin∗ , Jiafeng Guo, Xueqi Cheng
+  School of Computer Science and Technology, University of Chinese Academy of Sciences;
+                   Key Laboratory of Network Data Science and Technology,
+              Institute of Computing Technology, Chinese Academy of Sciences.
+     {weijiyao20z, guansaiping, jinxiaolong, guojiafeng, cxq}@ict.ac.cn
+
+
+
+                     Abstract                             than two entities. N-ary facts, typically formal-
+                                                          ized as multiple role-entity pairs, are prevalent in
+     N-ary Knowledge Graphs (NKGs), where a fact
+                                                          real-world KGs. For example, in the well-known
+     can involve more than two entities, have gained
+     increasing attention. Link Prediction in NKGs
+                                                          KG Freebase, over 1/3 of the entities involve n-ary
+     (LPN) aims to predict missing elements in facts      facts (Wen et al., 2016), and more than 61% fact
+     to facilitate the completion of NKGs. Current        types are n-ary (Fatemi et al., 2021).
+     LPN methods implicitly operate under a closed-          Link Prediction in NKGs (LPN) aims to pre-
+     world assumption, meaning that the sets of enti-     dict missing elements in facts in NKGs. Cur-
+     ties and roles are fixed. These methods focus on     rent LPN methods can be divided into three cat-
+     predicting missing elements within facts com-        egories: translation-based, tensor-based, and neu-
+     posed of entities and roles seen during train-
+                                                          ral network-based approaches. Translation-based
+     ing. However, in reality, new facts involving
+     unseen entities and roles frequently emerge,         approaches encode n-ary facts using translation dis-
+     requiring completing these facts. Thus, this         tances between entities (Wen et al., 2016; Zhang
+     paper proposes a new task, Inductive Link Pre-       et al., 2018). Tensor-based approaches represent
+     diction in NKGs (ILPN), which aims to predict        n-ary facts as a high-order tensor, where each el-
+     missing elements in facts involving unseen en-       ement represents the validity of a fact (Liu et al.,
+     tities and roles in emerging NKGs. To address        2020; Di et al., 2021). Neural network-based ap-
+     this task, we propose a Meta-learning-based N-
+                                                          proaches use various neural architectures to encode
+     ary knowledge Inductive Reasoner (MetaNIR),
+     which employs a graph neural network with
+                                                          n-ary facts (Galkin et al., 2020; Luo et al., 2023).
+     meta-learning mechanisms to embed unseen             These approaches typically assume that NKGs are
+     entities and roles adaptively. The obtained em-      static, meaning that the sets of entities and roles are
+     beddings are used to predict missing elements        fixed. Specifically, they focus on predicting miss-
+     in facts involving unseen elements. Since no ex-     ing elements in facts composed of elements seen
+     isting dataset supports this task, three datasets    during training, known as the transductive setting.
+     are constructed to evaluate the effectiveness           However, real-world NKGs frequently emerge
+     of MetaNIR. Extensive experimental results
+                                                          new facts involving unseen entities and roles. This
+     demonstrate that MetaNIR consistently outper-
+     forms representative models across all datasets.     requires methods that can complete facts contain-
+                                                          ing unseen elements using some support facts, re-
+1 Introduction                                            ferred to as the inductive setting (see Figure 1).
+                                                          To the best of our knowledge, there is only one
+Link prediction in KGs aims to predict missing            work (Ali et al., 2021) that completes n-ary facts
+links in KGs. It enriches KGs and enhances the            involving unseen elements. However, in their set-
+performance of downstream applications such as            ting, unseen elements can only be subject or object
+recommendation systems (Kim et al., 2024), Web            entities, and additional textual descriptions of en-
+search (Peng et al., 2023), and question answer- tities are required. Therefore, we propose a more
+ing (Li and Ji, 2022; Qiao et al., 2022). Previous        practical task, Inductive Link Prediction in NKGs
+research has mainly focused on binary KGs, where          (ILPN), which aims to predict missing elements
+facts are represented as (subject entity, relationship, in facts containing unseen entities and roles using
+object entity). However, real-world KGs are often         some support facts in emerging NKGs.
+N-ary KGs (NKGs), where a fact can involve more              The primary challenge of ILPN lies in generating
+   * Corresponding Authors.                               accurate embeddings for unseen entities and roles.
+                                                       8885
+            Proceedings of the 31st International Conference on Computational Linguistics, pages 8885–8896
+                        January 19–24, 2025. ©2025 Association for Computational Linguistics
+                                                             N-ary fact is a fact involving two or more en-
+                                                         tities. In this paper, facts are formalized as ((rs :
+                                                         es ), (ro : eo ), {(ri : ei )}n−2
+                                                                                       i=1 ) following (Hou et al.,
+                                                         2023), where es and eo denote its subject and ob-
+                                                         ject entities, respectively, and rs and ro denote the
+                                                         roles they play in the fact; ei and ri are its other
+                                                         entity (i.e., non-subject and non-object entity) and
+                                                         the corresponding role; n is the number of entities.
+                                                             For example, the 4-ary fact “Christopher
+Figure 1: An example of NKGs in the inductive setting.   Nolan won the MTV Movie Award for Me-
+Unseen entities and roles emerge during testing.
+                                                         mento in 2002” is represented as ((winner :
+                                                         Christopher N olan), (award : the M T V
+To address it, we design a Meta-learning-based           M ovie Award), {(work : M emento), (time :
+N-ary knowledge Inductive Reasoner (MetaNIR),            2002)}).
+which leverages a Graph Neural Network (GNN)                 NKG is a set of n-ary facts, where each can
+to adaptively generate embeddings for unseen el-         involve more than two entities.
+ements. Drawing inspiration from the recent suc-             ILPN aims to predict a missing element in facts
+cessful applications of meta-learning models (Finn       involving entities and roles not seen during training
+et al., 2017; Wei et al., 2024), we sample multiple      in NKGs. The prediction is supported by some
+tasks comprising support facts and query facts from      related facts within the emerging NKG, which are
+the existing NKG to simulate the inductive setting       called support facts.
+and let MetaNIR learn the ability to generate em-
+beddings for unseen elements in each task. Since         3     Related Work
+no existing benchmark supports ILPN, three new
+                                                         The closest related research directions to this paper
+datasets are created to evaluate the performance of
+                                                         are LPN and Inductive Link Prediction in KGs
+MetaNIR.
+                                                         (ILP).
+   In summary, this paper makes the following con-
+tributions:                                              3.1    Related Work of LPN
+   • We propose a new task, Inductive Link Predic-     Existing LPN methods can be divided into three cat-
+     tion in NKGs (ILPN), which aims to predict        egories: translation-based methods, tensor-based
+     missing elements in facts involving unseen        methods, and neural network-based methods.
+     entities and roles using some support facts in       Translation-based methods learn relationships
+     emerging NKGs.                                    between entities based on the transfer distance be-
+                                                       tween them. For example, m-TransH (Wen et al.,
+   • We propose a Meta-learning-based N-ary            2016) projects entities into role spaces and evalu-
+      knowledge Inductive Reasoner (MetaNIR), ates the validity of facts based on the distance be-
+      which adaptively generates embeddings for        tween projected entities. RAE (Zhang et al., 2018)
+      unseen entities and roles.                       enhances the performance of m-TransH by restrict-
+                                                       ing the similarity of entities within the same facts
+   • We construct three new datasets based on pop- to be higher.
+      ular LPN benchmarks, offering valuable re-          Tensor-based methods represent the NKG as a
+      sources for this task and further research.      high-order tensor, where each element indicates
+                                                       the validity of a fact. For example, GETD (Liu
+   • Extensive experimental results on these
+                                                       et al., 2020) extends Tucker (Balažević et al., 2019)
+      datasets show that MetaNIR consistently out-
+                                                       to learn embeddings of entities and roles in n-ary
+      performs existing representative models, vali-
+                                                       facts by decomposing the tensor. However, this
+      dating its effectiveness.
+                                                       method is computationally intensive and cannot
+2 Problem Definition                                   handle facts with varying numbers of entities si-
+                                                       multaneously. Thus, S2S (Di et al., 2021) splits the
+In this section, we provide the definitions of n-ary   embedding representation into multiple parts and
+fact, NKG, and ILPN in turn.                           uses different parts to encode facts with different
+                                                    8886
+numbers of entities.                                         and overlook n-ary facts. To our knowledge, only
+   Neural network-based methods employ various               one work predicts missing elements in n-ary facts
+neural networks to encode n-ary facts. For example,          involving unseen elements (Ali et al., 2021). It uti-
+NaLP (Guan et al., 2019) uses a fully connected              lizes neighbor information and additional textual
+layer to embed role-entity pairs, but it overlooks           descriptions of entities to generate embeddings for
+the differing importance of entities within a fact.          unseen elements. However, it restricts that unseen
+Therefore, HINGE (Rosso et al., 2020) and NeuIn-             elements can only be subject or object entities, and
+fer (Guan et al., 2020) represent facts as a primary         it relies on external textual descriptions, which are
+triple alongside auxiliary role-entity pairs, captur-        often unavailable. Consequently, predicting miss-
+ing entity importance more effectively. HINGE                ing elements in facts involving unseen roles and
+uses convolutional neural networks to encode the             entities in NKGs remains a significant challenge.
+two components, while NeuInfer relies on fully
+connected layers. StarE (Galkin et al., 2020) ap-            4     Methodology
+plies GNNs to propagate information between aux-
+iliary role-entity pairs and the primary triples, en-       This section presents the proposed MetaNIR model.
+hancing capturing the relationship between entities.        Before detailing its architecture, we first introduce
+GRAN (Wang et al., 2021) models an n-ary fact as            the meta-learning process underlying MetaNIR.
+a fully connected graph, capturing the various rela-
+                                                             4.1    Meta-learning Setting
+tionships between entities and roles within the fact.
+However, these methods only focus on the global or          Inspired by the concept of “learning to learn” in
+local structures of NKGs. HAHE (Luo et al., 2023)           meta-learning (Santoro et al., 2016), we formulate
+proposes to learn the embeddings of entities and            a set of tasks comprising support facts and query
+roles from both global and local aspects with a two-        facts on the training NKG with simulated unseen
+stage GNN. Additionally, the above models over-             entities and roles to mimic the inductive setting.
+look rich pattern features in NKGs, ShrinkE (Xiong          In this way, we can learn a model on these tasks
+et al., 2023) extends BoxE (Abboud et al., 2020) to         to achieve “learning to generate unseen entity and
+capture these patterns. Recently, HyConvE (Wang             role embeddings”.
+et al., 2023) leverages 3D convolution to capture              Each task S i = (E i , Ri , Tsup
+                                                                                             i , T i ) corresponds
+                                                                                                  que
+complex interactions of elements in n-ary facts.            to a sub-NKG sampled from the training NKG G tr ,
+However, the above methods focus on the transduc-           where E i , Ri , Tsup
+                                                                               i , and T i represent the entity
+                                                                                           que
+tive setting and overlook unseen entities and roles         set, role set, support facts and query facts for that
+that appear in emerging NKGs.                               task, respectively. Although E i , Ri are sampled
+                                                            from E tr , Rtr , we relabel some entities and roles
+3.2   Related Work of ILP
+                                                            and treat them as unseen to simulate the inductive
+ILP aims to predict missing elements in facts in-           setting. Here, E tr and Rtr denote the entity set
+volving unseen elements in KGs. Existing ILP                and role set in G tr , respectively. Each task Si is
+methods can be divided into two categories: GNN-            formally defined as follows:
+based methods and text-based methods. GNN-
+based methods, like GraIL (Teru et al., 2020), IN-     S i = (E i = (Ê i , Ẽ i ), Ri = (R̂i , R̃i ), Tsup
+                                                                                                         i       i
+                                                                                                             , Tque ),
+DIGO (Liu et al., 2021), and RMPI (Geng et al.,                                                                    (1)
+2023), use GNNs to encode nonlinear structures        where Ê i ∈ E tr are seen entities, and Ẽ i ̸∈ E tr
+and generate representations for unseen elements      are unseen entities; R̂i ∈ Rtr are seen roles, and
+from their neighbors. Text-based methods, such as     R̃i ̸∈ Rtr are unseen roles. The meta-training goal
+KG-BERT (Yao et al., 2019) and SimKGC (Wang           is learning to embed both seen and unseen enti-
+et al., 2022), encode textual descriptions to repre- ties and roles using supporting facts to maximize
+sent unseen elements. More recent approaches like     the plausibility scores of query facts within meta-
+MarKE (Chen et al., 2022) and INGRAM (Lee             learning tasks S sampled from G tr as follows:
+et al., 2023) employ GNNs with meta-learning
+                                                                                                                
+mechanisms to produce embeddings for unseen                                     X        1                 i
+                                                                                                               
+elements and predict missing elements in facts in-      max ES i ∼p(S)                  i
+                                                                                            Mθ t | Tsup          ,
+volving them.
+                                                           θ
+                                                                                    i
+                                                                                       Tque
+                                                                              t∈Tque
+   However, the above methods focus on triple facts                                                                (2)
+                                                   8887
+                           Figure 2: The overview of the proposed MetaNIR model.
+
+
+                                  i ; M is a model
+where t denotes a query fact in Tque                      s, o, v are connected by −, representing the pattern
+that calculates the plausibility score of the query       between the two roles.
+fact based on the support facts.                             For instance, as the fact example in Section 2,
+                                                          roles ‘time’ and ‘winner’ link an other entity and
+4.2   The Architecture of MetaNIR                         the subject entity in the same fact, respectively.
+Since no existing model M is suitable for Equa-           Thus, there is a position pattern mzv−s between
+tion 2, the MetaNIR model is proposed to embed            them. More examples of position patterns are
+unseen entities and roles using support facts from        provided in Appendix A. These position patterns
+each sampled task.                                        are universal, independent of specific entities, and
+   MetaNIR is a GNN-based framework that uti-             transferable across different meta-learning tasks.
+lizes neighbor information in support facts to gen-       To utilize them, we export a role graph from the
+erate representations for unseen elements. It com-        original NKG. In this role graph, each role is rep-
+prises three modules: the role graph export module,       resented as a node, and edges denote the position
+the feature representation module, and the repre-         patterns between roles.
+sentation update module, as illustrated in Figure 2.
+The role graph export module exports a role graph,        4.2.2 Feature Representation Module
+which expresses the patterns between roles. Then,         This module initializes the feature representations
+the feature representation module leverages these         of unseen roles and entities using the obtained po-
+patterns to generate feature representations for un-      sition patterns. Specifically, unseen roles are ini-
+seen roles and entities. Next, the representation         tialized based on their adjacent position patterns as
+update module employs a role-aware hierarchical           follows:
+GNN to update representations for both unseen and                             1          X
+seen elements. These updated representations are                       r=                          m,      (3)
+                                                                            |Np (r)|
+subsequently used to predict missing elements in                                       m∈Np (r)
+query facts. For clarity, in the following, we illus-
+                                                          Where r represents the feature representation of the
+trate the entire process through a single task Si , as
+                                                          unseen role r; Np (r) is the set of in-going position
+defined in the Subsection 4.1.
+                                                          patterns of r in the role graph; m is the embedding
+4.2.1 Role Graph Export Module                            of position pattern m, which is randomly initialized
+Inspired by the transferability of features such as       and updated during the meta-learning process.
+node degree and subgraph structures in graph the-            After obtaining the feature representations of un-
+ory, we observe that there are relative position          seen roles, the feature representations of unseen
+patterns between roles in NKGs. These position            entities are initialized in a similar manner. Specif-
+patterns can be represented by the set M ={mjk },         ically, we generate the feature representations of
+where j ∈ {z, w}, k ∈{s − s, s − o, s − v,...},           unseen entities using their corresponding roles in
+                                                            i as follows:
+                                                          Tsup
+as illustrated in Figure 2. The superscripts z or w
+indicate whether roles appear in the same fact or
+different facts, while the subscripts s, o, v represent                         1     X
+                                                                        e=              r,                 (4)
+the subject, object, and other entities, respectively;                       |Nr (e)|
+                                                                                        r∈Nr (e)
+                                                       8888
+where e represents the feature representation of the            Algorithm 1 The training process of MetaNIR.
+unseen entity e; Nr (e) denotes the set of roles that           Input: Training NKG; initial parameters.
+                                     i .
+e plays in the associated facts in Tsup                          1: repeat
+   In this process, the transferred position patterns            2:    Sample mini-batch tasks S from the training
+enrich unseen role feature representations and un-                     NKG.
+seen entity feature representations with reasonable              3:    for each task Si in S do
+semantic information.                                            4:      Export a role graph from Tsupi .
+
+4.2.3 Representation Update Module                               5:      Initial feature representations for unseen
+                                                                         roles (Equation 3).
+After obtaining the feature representations of un-
+                                                                 6:      Initial feature representations for unseen
+seen entities and roles, a role-aware hierarchical
+                                                                         entities (Equation 4).
+GNN is proposed to update representations of both
+                                                                 7:      Update role and entity representations us-
+seen and unseen elements. This GNN operates in
+                                                                         ing a role-aware hierarchical GNN (Equa-
+two steps: fact representation generation and entity
+                                                                         tion 5∼Equation 7).
+representation update.                                                                                  i
+                                                                 8:      Calculate the loss of Tque          (Equa-
+  In the fact representation generation step, fact
+                                                                         tion 8∼Equation 10).
+representations are generated by aggregating the
+                                                                 9:    end for
+representations of the entities involved as follows:
+                                                                10:    Update model parameters.
+                  1         X                                   11: until convergence or maximum iterations
+      hl = σ(                         Whl ϕ(rl , el )),   (5)       reached.
+                |E(t)|
+                         {r,e}∈E(h)
+
+
+where hl is the representation of fact h in the l-th            in LPN. The scorer randomly masks one element
+layer of the GNN; E(h) is the set of role-entity                in the query fact and predicts the missing element
+pairs in fact h; Whl is a weight matrix; ϕ is a sub-            based on the remaining components as follows:
+traction function that combines the representations
+of entity el and role rl in the l-th layer; σ is a                                 X̂p = f (tque ),                 (8)
+non-linear activation function.                                              P = Sof tmax(X̂p CT ),                 (9)
+   In the entity representation update step, entity
+representations are updated by aggregating the rep-       where f denotes the fact scorer; tque represents
+                                                          a masked fact in Tque i ; X̂ is the predicted rep-
+resentations of the corresponding facts as follows:                                    p
+                                                          resentation of the missing element in tque ; C is
+              1       X                                   embeddings of the set of candidate entities or roles;
+el+1 = σ(                     Wel ϕ(hl , rl )+Wself
+                                                l
+                                                    el ),
+           |F(e)|                                         P is the similarity probability of X̂p with each can-
+                   {h,r}∈F(e)
+                                                   (6) didate.
+where e  l+1 is the representation of entity e in the        The final loss is calculated using the similarity
+(l + 1)-th layer; F(e) is the set of fact-role pairs      between   the target of prediction and all candidates
+connected to entity e in Tsup i ; Wl and Wl               as follows:
+                                    e         self are
+weight matrixes. Role representations are updated                                |C|
+                                                                                 X
+at each layer as follows:                                                  L=        yc log Pc ,           (10)
+                                                                                       c=1
+                  rl+1 = σ(Wrl rl ),                      (7)
+                                                                where yc is the truth label of candidate c; C is the
+where rl+1 is the representation of role r at the               set of candidate entities or roles; Pc is the similarity
+(l + 1)-th layer; Wrl is a learnable parameter.                 probability of candidate c.
+                                                                   The model parameters are then updated to ensure
+4.3   Model Training                                            that the ground-truth query facts receive higher
+For each task Si , after generating entity and role             scores than negative facts. The full training process
+                        i , a fact scorer is required
+representations from Tsup                                       of MetaNIR is summarized in Algorithm 1.
+to evaluate these representations and calculate the
+          i . Various LPN models can serve as           5 Data Construction
+loss of Tque
+the fact scorer. Here, GRAN (Wang et al., 2021) To evaluate ILPN, three datasets are con-
+is selected due to its demonstrated effectiveness       structed based on widely used LPN benchmarks:
+                                                     8889
+                   Training NKG                          Test NKG                                         Valid NKG
+  Dataset
+            E tr    Rtr F tr N tr     E te      Rte            te
+                                                             Fsup  te
+                                                                  Nsup  te
+                                                                       Fque  te
+                                                                            Nque         E va       Rva          va
+                                                                                                               Fsup  va
+                                                                                                                    Nsup  va
+                                                                                                                         Fque  va
+                                                                                                                              Nque
+
+  JF-Ext   618 92       3305 54.0% 1854(1752) 359(296)     2708   29.0% 1283    21.0%   1791(1705) 305(257)   2304   27.0% 1061   30.0%
+  WIKI-Ext 835 91       3905 2.1% 1576(1489) 146(75)       2974   6.2% 4733     2.9%    1573(1460) 132(59)    1906   7.2% 6480    2.5%
+  WD-Ext   1042 178     5112 1.0% 1183(1100) 340(192)      1802   4.8% 3053     2.0%    1191(1076) 315(156)   1580   7.6% 2610    3.6%
+
+
+Table 1: Statistics of the constructed datasets. The number in the bracket denotes the number of entities or roles that
+do not appear in corresponding training NKG (i.e., unseen entities or roles).
+
+
+JF17K (Wen et al., 2016), WikiPeople (Guan et al.,                    6     Experiments
+2019), and WD50K (Galkin et al., 2020), naming
+them JF-Ext, W IKI-Ext, and WD-Ext, respectively.                     6.1      Experimental Settings
+In these datasets, the unseen elements can be any       Baselines. Since no existing model is specifically
+entity (subject, object, or other entities of the fact) designed for ILPN, MetaNIR is primarily com-
+or role, and in some cases, unseen entities and roles   pared with LPN and ILP models:
+may appear simultaneously.                                 1) LPN models: Several representative or well-
+   For each dataset, a training NKG G tr , a test NKG   performing LPN models are selected, includ-
+G , and a valid NKG G va are created, all sam-
+  te                                                    ing NeuInfer (Guan et al., 2020), StarE (Galkin
+pled from the original benchmark G = {E, R, F},         et al., 2020), GRAN (Wang et al., 2021),
+where E, R, F represent the sets of entities, roles,    ShrinkE (Shomer et al., 2023), HyConvE (Wang
+and facts therein, respectively. A part of entities     et al., 2023), and HAHE (Luo et al., 2023). Since
+and roles in G ts and G va are intentionally unseen in  these models are designed for the transductive set-
+G tr . New ILPN datasets are constructed as follows:    ting, we adapt them by using our feature represen-
+                                                        tation module to generate embeddings for unseen
+   • Sample a set of entities E1 from E, and per-
+                                                        entities and roles.
+      form a random walk of length l1 on G to obtain
+                                                           2) ILP models: Since textual descriptions are of-
+      an extended entity set E1′ .
+                                                        ten unavailable, and for fairness, text-based models
+   • Extract facts consisting entities ∈ E1′ from F     are not used as baselines. Instead, we compare with
+                  te
+      to form G , and remove these facts from F.        the latest GNN-based models, MarKE (Chen et al.,
+                                                        2022) and INGRAM (Lee et al., 2023), which can
+   • Delete a subset of entities and roles from E       predict missing elements in facts involving unseen
+      and R, respectively, based on a ratio of α to     entities and roles simultaneously. To adapt these
+      ensure that some elements are unseen in G tr .    models to NKGs, virtual entities are introduced to
+                                            va
+   • Repeat the above process to create G similar       convert n-ary facts into multiple binary facts. The
+      to G te .                                         embeddings for virtual entities are generated by
+                                                        projecting the embeddings of the original entities
+   • Sample a set of entities E2 from the remaining     and roles through a fully connected layer.
+      E, and perform a random walk of length l2 on         Implementation Details. Hyper-parameters
+      G to obtain an extended entity set E2′ .          of MetaNIR are selected within the follow-
+                                                        ing ranges: The dimension of element embed-
+   • Extract facts consisting entity ∈ E2′ from F to
+                                                        dings ∈ {128, 256, 512, 1024}, learning rate ∈
+      form G tr .
+                                                        {5e − 3, 1e − 3, 5e − 4, 1e − 4}, batch size
+   Table ?? summarizes the statistics for the con- ∈ {128, 256, 512, 1024}, number of GNN layers
+structed datasets, with detailed sampling param- ∈ {1, 2, 3, 4}. The ratio of the unseen elements
+eters provided in Appendix B. In Table ??, F tr         during training is 30%∼80%. To ensure a fair
+represents the number of facts in G tr , while N tr     comparison, the hyper-parameters of all baselines
+indicates the proportion of n-ary facts. For the test   are finetuned on each experimental dataset. Be-
+          te         te
+NKG, Fsup and Nsup denote the number of support         fore meta-training our model, we sampled 10,000
+facts and the proportion of n-ary facts within those    tasks on the training NKG for each dataset. De-
+                                       te
+support facts, respectively, whereas Fque and Nquete    tails on task sampling are provided in Appendix C.
+denote the number of query facts and the propor- The datasets and source code are available at
+tion of n-ary facts within those query facts. The       https://github.com/JiyaoWei/MetaNIR.
+valid NKG has similar statistics to the test NKG.          Evaluation Metrics. We evaluate model perfor-
+                                                     8890
+                                JF-Ext                             WIKI-Ext                              WD-Ext
+       Model
+                 MRR     Hits@10    Hits@5   Hits@1   MRR     Hits@10  Hits@5     Hits@1   MRR     Hits@10  Hits@5    Hits@1
+      NeuInfer   0.088    19.7        9.6      1.8    0.182    22.9        20.1    12.3    0.072    17.3       6.3     0.3
+       HINGE     0.193    31.6       21.2     12.2    0.071    15.8         6.3     1.1    0.076    15.9       6.7     0.8
+        StarE    0.181    26.0       19.8     11.4    0.204    27.5        21.4    12.6    0.079    13.1       8.2     2.1
+       GRAN      0.215    33.6       27.2     12.7    0.177    22.2        18.6    12.4    0.066    12.7       4.6     0.6
+       HAHE      0.238    34.1       26.2     16.7    0.197    30.4        20.9    12.7    0.087    21.7       8.9     1.3
+      ShrinkE    0.210    32.8       22.7     13.8    0.249    41.0        28.8    15.8    0.146    28.9      19.2     9.6
+      HyConvE    0.282    48.8       38.1     16.5    0.156    34.2        20.0     5.9    0.088    21.3       9.0     1.5
+       MaKEr     0.168    29.2       24.6      7.9    0.170    25.1        20.3    10.5    0.097    27.2      10.3      2.5
+      INGRAM     0.474    74.0       63.2     33.5    0.354    52.0        43.0    26.1    0.265    50.8      32.8     16.3
+      MetaNIR    0.716    90.3       80.5     63.4    0.591    90.4        74.3    45.5    0.582    90.1      77.6     43.3
+
+
+                  Table 2: The experimental results on all datasets in terms of MRR and Hits@k (%).
+
+                               u_ent                                u_rel                                u_both
+       Model
+                 MRR     Hits@10   Hits@5    Hits@1   MRR     Hits@10   Hits@5    Hits@1   MRR     Hits@10   Hits@5   Hits@1
+       ShrinkE   0.162    32.1       21.8      5.8    0.144    22.0        20.0     6.0    0.094    18.9      11.3      1.8
+      HyConvE    0.092    23.3       10.8      1.4    0.066    30.0         0.0     0.0    0.092    24.5      11.4     1.27
+      INGRAM     0.270    50.0       32.5     17.3    0.167    32.6        13.0     8.7    0.264    55.9      34.9     14.2
+      MetaNIR    0.633    95.6       81.4     49.3    0.283    65.2        34.7    17.3    0.549    89.5      73.2     40.2
+
+
+ Table 3: The experimental Results on u_ent, u_rel, and u_both of WD-Ext in terms of MRR and Hits@k (%).
+
+
+mance using Mean Reciprocal Rank (MRR) and
+Hits@k, where k ∈ {1, 5, 10}, following Ali et al.
+(2021). Hits@k is the proportion of correct an-
+swers ranked within the top k, while MRR is the
+average of the reciprocal rank of the correct an-
+swers. Higher MRR and Hits@k values indicate
+better performance. For a fair comparison with
+baselines, following (Chen et al., 2022; Liu et al.,                  Figure 3: Visualization for t-SNE embeddings (Van der
+                                                                      Maaten and Hinton, 2008) of MetaNIR and INGRAM.
+2021), each query fact is ranked among 50 ran-
+domly sampled negative candidates, and the results
+are averaged over five runs. Since entity prediction                  unseen elements and directly encode n-ary facts
+is more critical and challenging than role predic-                    without relying on virtual entities, enhancing its
+tion, our experiments primarily focus on entity pre-                  ability to handle ILPN.
+diction. MetaNIR also excels in role prediction, as                     Furthermore, MetaNIR is evaluated on different
+detailed in Appendix D.                                               query types: those involving only unseen entities
+                                                                      (u_ent), only unseen roles (u_rel), and both un-
+6.2     Experimental Results and Analysis                             seen entities and roles (u_both). Table ?? presents
+Table 2 displays the experimental results across                      the results for MetaNIR and the optimal baselines
+all datasets, illustrating that MetaNIR consistently                  on the largest dataset, WD-Ext. MetaNIR out-
+surpasses all existing baselines. For example,                        performs all baselines across these query types,
+MetaNIR shows improvements in MRR of 24.2%,                           demonstrating its robustness in diverse query sce-
+23.7%, and 31.7% over the best baseline on JF-Ext                     narios.
+(51.0% relative improvement), WIKI-Ext (93.3%),
+and WD-Ext (119.6%), respectively. These results       6.3 Ablation Studies
+highlight MetaNIR’s effectiveness in ILPN. Exist- The key components of MetaNIR include the meta-
+ing LPN methods often fall short because they ini- learning mechanism, feature representation mod-
+tialize embeddings for unseen elements in a fixed, ule, and representation update module. The feature
+simplistic manner and do not refine them through       representation module contains role feature rep-
+training. ILP methods, which convert n-ary facts       resentation and entity feature representation. To
+into multiple binary facts using virtual entities, assess the effectiveness of each component, abla-
+suffer from sparsity in KGs, limiting their perfor- tion studies are conducted, with results shown in
+mance. In contrast, MetaNIR uses meta-learning         Table 4. Each component contributes positively to
+mechanisms to adaptively generate embeddings for       the performance of MetaNIR, highlighting its effec-
+                                                    8891
+                                    JF-Ext                                      WIKI-Ext                            WD-Ext
+       Model
+                    MRR      Hits@10    Hits@5           Hits@1    MRR     Hits@10  Hits@5   Hits@1   MRR     Hits@10  Hits@5   Hits@1
+     MetaNIR        0.716      90.3          80.5         63.4     0.591    90.4     74.3     45.5    0.582    90.1     77.6     43.3
+  -Meta-learning    0.556      74.8          64.8        45.51     0.433    73.0     57.1     30.7    0.449    74.2     58.1     32.5
+   -Role feature    0.545      74.4          66.2         43.2     0.514    82.3     65.5     38.5    0.456    76.1     57.7     33.7
+  -Entity feature   0.535      84.2          70.7         38.7     0.557    88.4     71.6     41.5    0.512    87.0     69.4     36.1
+     -Update        0.151      38.9          21.1          5.1     0.121    33.4     16.6      3.3    0.166    32.9     19.2      8.8
+
+
+               Table 4: The ablation experimental results on all datasets in terms of MRR and Hits@k (%).
+
+
+       Seen roles             Unseen roles                 Similarities
+                                performer                     0.417
+      cast member
+                                 tributary                   -0.164
+                                 location                    0.455
+        country
+                    drug or therapy used for treatment       -0.107
+
+
+Table 5: Cosine similarities between representations of
+seen and unseen roles generated by MetaNIR.                                   Figure 4: Impact of the dim of element representations
+                                                                              and number of GNN layers on WD-Ext.
+
+tiveness. Notably, performance drops significantly
+when the representation update module is removed,                             semantically with the seen roles, and they can con-
+as it enables full interaction between unseen and                             nect to entities of the same type, while the most
+seen elements. The feature representation mod-                                dissimilar roles have no semantic relationship with
+ule is also crucial, as position patterns play a key                          seen roles. These results confirm that MetaNIR’s
+role in initializing unseen elements. Furthermore,                            role embeddings are both semantically accurate
+omitting the meta-learning mechanism markedly                                 and reliable.
+reduces performance, demonstrating its importance
+                                                                              6.5   Analyses on Key Hyper-parameters
+in enabling the model to "learn to learn" and en-
+hance overall performance.                                                    Figure 4 illustrates the impact of two key hyper-
+                                                                              parameters—element representation dimension and
+6.4     Case Study                                                            GNN layer number—on MetaNIR’s performance.
+                                                                              The performance of the model first increases and
+We analyze the embeddings of unseen entities and
+                                                                              then decreases as the embedding dimension in-
+roles generated by MetaNIR to demonstrate its ef-
+                                                                              creases, and the best performance is achieved un-
+fectiveness in ILPN.
+                                                                              der 512-dimensional embeddings. This is because
+   For unseen entities, we visualized the embed-
+                                                                              when the dimension is too low, the model’s expres-
+dings generated by MetaNIR and the best baseline
+                                                                              sive power is limited, and when the dimension is
+INGRAM on WD-Ext in Figure 3. In this figure,
+                                                                              too high, it may cause the model to overfit. For the
+three types of entities are distinguished by differ-
+                                                                              GNN layers, the best performance is achieved with
+ent colors, with ◦ representing seen entities and
+                                                                              a 2-layer network, demonstrating that considering
+× representing unseen entities. Compared to IN-
+                                                                              interactions between closer neighbors effectively
+GRAM, the embeddings of MetaNIR align more
+                                                                              generates accurate element representations.
+consistently with their respective type. INGRAM’s
+embeddings for file and human entities are mixed,
+                                                      7 Conclusion
+while MetaNIR separates them into different clus-
+ters more clearly. Additionally, MetaNIR clusters     In this paper, we proposed a new task, ILPN, which
+the embeddings of unseen entities with the same       aims to predict missing elements in facts involving
+type of seen entities, indicating that MetaNIR cap- unseen entities and roles using some support facts
+tures meaningful semantics and knowledge in its       in emerging NKGs. To address this task, we pro-
+embeddings for unseen entities.                       posed the MetaNIR model, which adaptively gen-
+   For unseen roles, we randomly selected two seen    erates embeddings for unseen elements with meta-
+roles from WD-Ext and used cosine similarity to       learning mechanisms. Since no dataset supports
+identify their most similar and dissimilar unseen     ILPN, we carefully constructed three datasets for
+roles, highlighted in red and blue in Table ??, re- evaluation. Extensive experimental results demon-
+spectively. The most similar unseen roles align       strated the effectiveness of MetaNIR for ILPN.
+                                                   8892
+8   Limitations                                            Chelsea Finn, Pieter Abbeel, and Sergey Levine. 2017.
+                                                             Model-agnostic meta-learning for fast adaptation of
+This paper focuses on NKGs that incorporate new              deep networks. In International conference on ma-
+facts with unseen entities and roles. Real-world             chine learning, pages 1126–1135. PMLR.
+NKGs not only emerge new facts but also remove
+                                                           Mikhail Galkin, Priyansh Trivedi, Gaurav Maheshwari,
+incorrect facts. Additionally, the proposed model            Ricardo Usbeck, and Jens Lehmann. 2020. Message
+cannot utilize multi-modal information to enhance            passing for hyper-relational knowledge graphs. In
+model performance. Future work will address these            Proceedings of the 2020 Conference on Empirical
+limitations.                                                 Methods in Natural Language Processing (EMNLP),
+                                                             pages 7346–7359.
+Acknowledgments                                            Yuxia Geng, Jiaoyan Chen, Jeff Z Pan, Mingyang Chen,
+The work is supported by the Strategic Priority              Song Jiang, Wen Zhang, and Huajun Chen. 2023.
+                                                             Relational message passing for fully inductive knowl-
+Research Program of the CAS under Grants No.                 edge graph completion. In 2023 IEEE 39th Inter-
+XDB0680102, the SMP-IDATA Open Youth Fund,                   national Conference on Data Engineering (ICDE),
+and the Lenovo-CAS Joint Lab Youth Scientist                 pages 1221–1233. IEEE.
+Project under Grants No. JCKY2022130C039.
+                                                           Saiping Guan, Xiaolong Jin, Jiafeng Guo, Yuanzhuo
+We thank anonymous reviewers for their insightful            Wang, and Xueqi Cheng. 2020. Neuinfer: Knowl-
+comments and suggestions.                                    edge inference on n-ary facts. In Proceedings of the
+                                                             58th annual meeting of the association for computa-
+                                                             tional linguistics, pages 6141–6151.
+References
+                                                           Saiping Guan, Xiaolong Jin, Yuanzhuo Wang, and
+Ralph Abboud, Ismail Ceylan, Thomas Lukasiewicz,             Xueqi Cheng. 2019. Link prediction on n-ary re-
+  and Tommaso Salvatori. 2020. Boxe: A box em-               lational data. In The world wide web conference,
+  bedding model for knowledge base completion. Ad-           pages 583–593.
+  vances in Neural Information Processing Systems,
+  33:9649–9661.                                            Zhongni Hou, Xiaolong Jin, Zixuan Li, Long Bai, Saip-
+                                                             ing Guan, Yutao Zeng, Jiafeng Guo, and Xueqi
+Mehdi Ali, Max Berrendorf, Mikhail Galkin, Veronika          Cheng. 2023. Temporal knowledge graph reason-
+ Thost, Tengfei Ma, Volker Tresp, and Jens Lehmann.          ing based on n-tuple modeling. In Findings of the
+ 2021. Improving inductive link prediction using             Association for Computational Linguistics: EMNLP
+ hyper-relational facts. In The Semantic Web–ISWC            2023, pages 1090–1100.
+ 2021: 20th International Semantic Web Conference,
+ ISWC 2021, Virtual Event, October 24–28, 2021, Pro-       Yejin Kim, Scott Rome, Kevin Foley, Mayur Nankani,
+ ceedings 20, pages 74–92. Springer.                         Rimon Melamed, Javier Morales, Abhay K Yadav,
+                                                             Maria Peifer, Sardar Hamidian, and H Howie Huang.
+Ivana Balažević, Carl Allen, and Timothy Hospedales.
+                                                             2024. Improving content recommendation: Knowl-
+   2019. Tucker: Tensor factorization for knowledge
+                                                             edge graph-based semantic contrastive learning for
+   graph completion. In Proceedings of the 2019 Con-
+                                                             diversity and cold-start users. In Proceedings of the
+   ference on Empirical Methods in Natural Language
+                                                             2024 Joint International Conference on Computa-
+   Processing and the 9th International Joint Confer-
+                                                             tional Linguistics, Language Resources and Evalua-
+   ence on Natural Language Processing (EMNLP-
+                                                             tion (LREC-COLING 2024), pages 8743–8755.
+   IJCNLP), pages 5185–5194.
+
+Mingyang Chen, Wen Zhang, Zhen Yao, Xiangnan               Jaejun Lee, Chanyoung Chung, and Joyce Jiyoung
+  Chen, Mengxiao Ding, Fei Huang, and Huajun Chen.           Whang. 2023. Ingram: Inductive knowledge graph
+  2022. Meta-learning based knowledge extrapolation           embedding via relation graphs. In International Con-
+  for knowledge graphs in the federated setting. arXiv        ference on Machine Learning, pages 18796–18809.
+  preprint arXiv:2205.04692.                                  PMLR.
+
+Shimin Di, Quanming Yao, and Lei Chen. 2021. Search-       Mingchen Li and Shihao Ji. 2022. Semantic structure
+  ing to sparsify tensor decomposition for n-ary rela-       based query graph prediction for question answering
+  tional data. In Proceedings of the Web Conference          over knowledge graph. In Proceedings of the 29th
+  2021, pages 4043–4054.                                     International Conference on Computational Linguis-
+                                                             tics, pages 1569–1579.
+Bahare Fatemi, Perouz Taslakian, David Vazquez, and
+  David Poole. 2021. Knowledge hypergraphs: pre-           Shuwen Liu, Bernardo Grau, Ian Horrocks, and Egor
+  diction beyond binary relations. In Proceedings of         Kostylev. 2021. Indigo: Gnn-based inductive knowl-
+  the Twenty-Ninth International Conference on Inter-        edge graph completion using pair-wise encoding. Ad-
+  national Joint Conferences on Artificial Intelligence,     vances in Neural Information Processing Systems,
+  pages 2191–2197.                                           34:2034–2045.
+                                                       8893
+Yu Liu, Quanming Yao, and Yong Li. 2020. Generaliz-         Quan Wang, Haifeng Wang, Yajuan Lyu, and Yong Zhu.
+  ing tensor decomposition for n-ary relational knowl-        2021. Link prediction on n-ary relational facts: A
+  edge bases. In Proceedings of the web conference            graph-based approach. In Findings of the Association
+  2020, pages 1104–1114.                                      for Computational Linguistics: ACL-IJCNLP 2021,
+                                                              pages 396–407.
+Haoran Luo, E Haihong, Yuhao Yang, Yikai Guo,
+  Mingzhi Sun, Tianyu Yao, Zichen Tang, Kaiyang             Jiyao Wei, Saiping Guan, Xiaolong Jin, Jiafeng Guo,
+  Wan, Meina Song, and Wei Lin. 2023. Hahe: Hi-                and Xueqi Cheng. 2024. Few-shot link prediction
+  erarchical attention for hyper-relational knowledge          on hyper-relational facts. In Proceedings of the
+  graphs in global and local level. In Proceedings of the      2024 Joint International Conference on Computa-
+  61st Annual Meeting of the Association for Compu-            tional Linguistics, Language Resources and Evalua-
+  tational Linguistics (Volume 1: Long Papers), pages          tion (LREC-COLING 2024), pages 7196–7207.
+  8095–8107.
+                                                            Jianfeng Wen, Jianxin Li, Yongyi Mao, Shini Chen,
+Ciyuan Peng, Feng Xia, Mehdi Naseriparsa, and                  and Richong Zhang. 2016. On the representation
+  Francesco Osborne. 2023. Knowledge graphs: Op-               and embedding of knowledge bases beyond binary
+  portunities and challenges. Artificial Intelligence          relations. In Proceedings of the Twenty-Fifth Inter-
+  Review, 56(11):13071–13102.                                  national Joint Conference on Artificial Intelligence,
+                                                               pages 1300–1307.
+Zile Qiao, Wei Ye, Tong Zhang, Tong Mo, Weiping
+   Li, and Shikun Zhang. 2022. Exploiting hybrid se-        Bo Xiong, Mojtaba Nayyeri, Shirui Pan, and Stef-
+   mantics of relation paths for multi-hop question an-       fen Staab. 2023. Shrinking embeddings for hyper-
+   swering over knowledge graphs. In Proceedings of           relational knowledge graphs. In Proceedings of the
+   the 29th International Conference on Computational         61st Annual Meeting of the Association for Compu-
+   Linguistics, pages 1813–1822.                              tational Linguistics (Volume 1: Long Papers), pages
+                                                              13306–13320.
+Paolo Rosso, Dingqi Yang, and Philippe Cudré-
+  Mauroux. 2020. Beyond triplets: hyper-relational          Liang Yao, Chengsheng Mao, and Yuan Luo. 2019. Kg-
+  knowledge graph embedding for link prediction. In            bert: Bert for knowledge graph completion. arXiv
+  Proceedings of the web conference 2020, pages 1885–          preprint arXiv:1909.03193.
+  1896.
+                                                            Donghan Yu and Yiming Yang. 2021. Improving
+Adam Santoro, Sergey Bartunov, Matthew Botvinick,             hyper-relational knowledge graph completion. arXiv
+  Daan Wierstra, and Timothy Lillicrap. 2016. Meta-           preprint arXiv:2104.08167.
+  learning with memory-augmented neural networks.           Richong Zhang, Junpeng Li, Jiajie Mei, and Yongyi
+  In International conference on machine learning,            Mao. 2018. Scalable instance reconstruction in
+  pages 1842–1850. PMLR.                                      knowledge bases via relatedness affiliated embed-
+                                                              ding. In Proceedings of the 2018 world wide web
+Harry Shomer, Wei Jin, Juanhui Li, Yao Ma, and
+                                                              conference, pages 1185–1194.
+  Hui Liu. 2023. Learning representations for hyper-
+  relational knowledge graphs. In Proceedings of the
+  International Conference on Advances in Social Net-
+  works Analysis and Mining, pages 253–257.
+
+Komal Teru, Etienne Denis, and Will Hamilton. 2020.
+  Inductive relation prediction by subgraph reasoning.
+  In International Conference on Machine Learning,
+  pages 9448–9457. PMLR.
+
+Laurens Van der Maaten and Geoffrey Hinton. 2008.
+  Visualizing data using t-sne. Journal of machine
+  learning research, 9(11).
+
+Chenxu Wang, Xin Wang, Zhao Li, Zirui Chen, and
+  Jianxin Li. 2023. Hyconve: A novel embedding
+  model for knowledge hypergraph link prediction with
+  convolutional neural networks. In Proceedings of the
+  ACM Web Conference 2023, pages 188–198.
+
+Liang Wang, Wei Zhao, Zhuoyu Wei, and Jingming
+  Liu. 2022. Simkgc: Simple contrastive knowledge
+  graph completion with pre-trained language models.
+  In Proceedings of the 60th Annual Meeting of the
+  Association for Computational Linguistics (Volume
+  1: Long Papers), pages 4281–4294.
+                                                        8894
+A    Position Pattern Examples                          set E2′ = {Good W ill Hunting, Gus V an Sant}.
+                                                        Notably, M att Damon cannot be included, as it
+Figure 5 shows some examples of mining position         was deleted in the previous step, and Best Actor
+patterns from the original NKG.                         cannot be included due to to the deletion of the
+                                                        nominee role in Fact 1. Finally, the facts containing
+B    Details of Dataset Construction
+                                                        entities in E2′ are extracted from F to form the
+The detailed sampling parameters during the             training set G tr = {Fact 3: ((movie: Good W ill
+dataset construction process are shown in Table 6.      Hunting),(director : Gus V an Sant))}.
+
+          Parameters   JF-Ext   WIKI-Ext   WD-Ext       C    Sampling Meta-Learning Tasks
+            |E1 |       200       100       100
+            |E2 |       100       100       100         The sampling process of the meta-learning task is
+             l1         15        20        15          as follows: 1) First, a mini-batch of facts is ran-
+             l2         15        10        15
+             α          0.1       0.1       0.1         domly selected from the training NKG as query
+                                                                i ; 2) Then, we build the entity set and role
+                                                        facts Tque
+Table 6: Parameters of dataset sampling for three       set of the query facts; 3) We sample d instances for
+datasets.
+                                                        each entity and role from the training NKG as sup-
+                                                                     i , where d ∈ {5, 10, 15, 30}. Note
+                                                        port facts Tsup
+    Additionally, we provide an example to illustrate   that the query facts are not allowed to appear in the
+ the dataset construction process. Consider an NKG      support facts.
+ G with the following components:
+- Entities (E): {M att Damon, Best Actor, Good          D    Role Prediction Experiments
+ W ill Hunting, Gus V an Sant, M att Damon,
+ M ilk, SeanP enn}                                      Table 7 presents the role prediction results on all
+- Roles (R): {winner, award, movie, nominee,            datasets. MetaNIR achieves the best results on
+ actor, director}                                       all datasets, demonstrating the effectiveness of
+- Facts (F): {Fact 1: ((nominee : M att Damon),         MetaNIR in role prediction. Additionally, base-
+(award : Best Actor), {(movie : Good W ill              line methods are not stable in role prediction, while
+ Hunting)}), Fact 2: ((movie : Good W ill               MetaNIR performs well in all datasets. The abla-
+ Hunting),(actor : M att Damon)), Fact 3:               tion results are shown in Table 8. These results
+((movie: Good W ill Hunting),(director : Gus            further demonstrate the effectiveness of each mod-
+ V an Sant)), Fact 4: ((nominee : Sean P enn),          ule in MetaNIR.
+(award : Best Actor), {(movie : M ilk)})}
+
+   To construct the test set G te , we first randomly
+sample a set of entities E1 = {M ilk}, from E. A
+random walk of length l1 = 1 on the graph G gen-
+erates the expanded entity set E1′ = Best Actor,
+Sean P enn, M ilk. The corresponding facts from
+F, consisting of entities ∈ E1′ , are extracted to
+form the test set G te = {Fact 4: ((nominee :
+Sean P enn), (award : Best Actor), {(movie :
+M ilk)})}. These facts are then removed from F.
+To ensure some elements are unseen during train-
+ing, we delete a subset of entities and roles from
+E and R, respectively. In this example, the entity
+M att Damon and the role nominee are deleted.
+   The validation set G va is constructed similarly
+to the test set.
+   For the training set G tr , we randomly sample a
+set of entities E2 = {Good W ill Hunting}, from
+the remaining E. A random walk of length l2 =
+1 on the graph G results in the expanded entity
+                                                     8895
+Figure 5: Examples of obtaining position patterns from the original NKG. To distinguish different entities, we use
+red to mark the role corresponding to the subject entity, green to mark the role corresponding to the object entity,
+and black to mark the role corresponding to other entities.
+
+
+
+
+                                     JF-Ext                                 WIKI-Ext                                WD-Ext
+      Model
+                    MRR       Hits@10    Hits@5    Hits@1    MRR       Hits@10  Hits@5    Hits@1    MRR       Hits@10  Hits@5    Hits@1
+    NeuInfer        0.149      24.3       15.4       8.2     0.346      35.0     33.5      31.7     0.130      34.8     17.3      3.5
+     HINGE          0.180      38.0       29.0       7.0     0.123      25.4     16.4       5.0     0.116      33.8     19.0      1.9
+      StarE         0.274      63.3       41.7      13.0     0.096      24.5     11.7       2.4     0.191      43.5     25.5      8.6
+     GRAN           0.542      70.1       60.6      47.0     0.508      71.3     58.9      42.1     0.103      25.7     13.2      2.4
+     HAHE           0.140      33.1       17.0       4.7     0.502      70.1     61.6      39.8     0.082      20.6     10.5      1.2
+    ShrinkE         0.218      20.5       20.3      19.6     0.346      35.0     33.5      31.7     0.064       6.7      2.6      1.5
+    HyConvE         0.462      70.5       58.9      34.0     0.191      42.4     26.4      7.82     0.079      20.4      8.8      0.8
+     MaKEr          0.126      13.0        9.8       8.3     0.045       3.3      1.0       0.3     0.071       7.5      4.7       1.8
+    INGRAM          0.487      74.5       64.4      35.2     0.370      59.3     47.5      25.9     0.277      55.8     39.4      15.1
+    MetaNIR         0.597      89.0       70.4      49.5     0.857      97.3     94.7      78.0     0.650      86.8     73.9      55.9
+
+
+                      Table 7: Role prediction results on all datasets in terms of MRR and Hits@k (%).
+
+
+
+
+                                      JF-Ext                                 WIKI-Ext                                WD-Ext
+      Model
+                      MRR      Hits@10    Hits@5    Hits@1     MRR      Hits@10  Hits@5    Hits@1     MRR      Hits@10  Hits@5    Hits@1
+     MetaNIR          0.597       89.0      70.4      49.5     0.857      97.3     94.7      78.0     0.650      86.8     73.9      55.9
+  -Meta-learning      0.505       62.6      54.4      44.4     0.308      73.1     40.5      16.7     0.506      68.5     57.6      41.8
+   -Role feature      0.517      .62.9      55.6      45.6     0.777      87.6     85.2      70.1     0.507      62.4     55.0      44.1
+  -Entity feature     0.522       79.1      60.5      43.0     0.764      94.2     89.5      66.0     0.532      82.7     66.2      41.3
+     -Update          0.165       47.1      26.6       4.0     0.113      28.1     13.9      3.14     0.165      47.1     26.6       4.0
+
+
+              Table 8: The ablation role prediction results on all datasets in terms of MRR and Hits@k (%).
+
+
+
+                                                                       8896
+

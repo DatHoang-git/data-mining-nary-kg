@@ -1,0 +1,1849 @@
+Link Prediction on N-ary Relational Facts: A Graph-based Approach
+
+Quan Wang, Haifeng Wang, Yajuan Lyu, Yong Zhu
+Baidu Inc., Beijing, China
+{wangquan05,wanghaifeng,lvyajuan,zhuyong}@baidu.com
+
+Abstract
+
+Relation/attribute
+1
+
+Object-relation edge
+2
+
+2
+
+Relation-attribute edge
+Attribute-value edge
+
+…
+
+Figure 1: An n-ary fact as a heterogenous graph, with
+relations/attributes and entities/values as vertices, and
+four types of edges designed between the vertices.
+
+Introduction
+
+Web-scale knowledge graphs (KGs), such as Freebase (Bollacker et al., 2008), Wikidata (Vrandečić
+and Krötzsch, 2014), and Google Knowledge Vault
+(Dong et al., 2014), are useful resources for many
+real-world applications, ranging from Web search
+and question answering to recommender systems.
+Though impressively large, these modern KGs are
+still known to be greatly incomplete and missing
+crucial facts (West et al., 2014). Link prediction
+which predicts missing links in KGs has therefore
+become an important research topic.
+Previous studies mainly consider link prediction
+upon binary relational facts, which encode binary
+relations between pairs of entities and are usually
+1
+https://github.com/PaddlePaddle/
+Research/tree/master/KG/ACL2021_GRAN
+
+Entity/value
+Subject-relation edge
+
+Link prediction on knowledge graphs (KGs) is
+a key research topic. Previous work mainly focused on binary relations, paying less attention
+to higher-arity relations although they are ubiquitous in real-world KGs. This paper considers
+link prediction upon n-ary relational facts and
+proposes a graph-based approach to this task.
+The key to our approach is to represent the nary structure of a fact as a small heterogeneous
+graph, and model this graph with edge-biased
+fully-connected attention. The fully-connected
+attention captures universal inter-vertex interactions, while with edge-aware attentive biases
+to particularly encode the graph structure and
+its heterogeneity. In this fashion, our approach
+fully models global and local dependencies in
+each n-ary fact, and hence can more effectively
+capture associations therein. Extensive evaluation verifies the effectiveness and superiority
+of our approach. It performs substantially and
+consistently better than current state-of-the-art
+across a variety of n-ary relational benchmarks.
+Our code is publicly available.1
+
+1
+
+1
+
+represented as (subject, relation, object) triples.
+Nevertheless, besides binary relational facts, n-ary
+relational facts that involve more than two entities
+are also ubiquitous in reality, e.g., Marie Curie
+received Nobel Prize in Physics in 1903 together
+with Pierre Curie and Antoine Henri Becquerel is
+a typical 5-ary fact. As pointed out by Wen et al.
+(2016), more than 1/3 of the entities in Freebase
+actually participate in n-ary relational facts.
+Despite the ubiquitousness, only a few studies
+have examined link prediction on n-ary relational
+facts. In these studies, an n-ary fact is typically represented as a set of peer attributes (relations) along
+with their values (entities), e.g., {person: Marie
+Curie, award: Nobel Prize in Physics, point-intime: 1903, together-with: Pierre Curie, togetherwith: Antoine Henri Becquerel}. Link prediction
+then is achieved by learning the relatedness either
+between the values (Zhang et al., 2018; Liu et al.,
+2020; Fatemi et al., 2020) or between the attributevalue pairs (Guan et al., 2019; Liu et al., 2021). This
+representation inherently assumes that attributes of
+a same n-ary fact are equally important, which is
+usually not the case. To further discriminate importance of different attributes, Rosso et al. (2020) and
+Guan et al. (2020) later proposed to represent an
+n-ary fact as a primary triple coupled with auxiliary
+attribute-value descriptions, e.g., in the above 5-ary
+
+396
+Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021, pages 396–407
+August 1–6, 2021. ©2021 Association for Computational Linguistics
+
+fact, (Marie Curie, award-received, Nobel Prize
+in Physics) is the primary triple and point-in-time:
+1903, together-with: Pierre Curie, together-with:
+Antoine Henri Becquerel are auxiliary descriptions.
+Link prediction then is achieved by measuring the
+validity of the primary triple and its compatibility
+with each attribute-value pair. These attribute-value
+pairs, however, are modeled independently before
+a final aggregation, thus ignoring intrinsic semantic
+relatedness in between.
+This work in general follows Rosso et al. (2020)
+and Guan et al. (2020)’s expressive representation
+form of n-ary facts, but takes a novel graph learning
+perspective for modeling and reasoning with such
+facts. Given an n-ary fact represented as a primary
+subject-relation-object triple (s, r, o) with auxiliary
+attribute-value pairs {(ai :vi )}, we first formalize
+the fact as a heterogenous graph. This graph, as we
+illustrate in Figure 1, takes relations and entities (attributes and values) as vertices, and introduces four
+types of edges, i.e., subject-relation, object-relation,
+relation-attribute, and attribute-value, to denote distinct connectivity patterns between these vertices.
+In this fashion, the full semantics of the given fact
+will be retained in the graph. Then, based on this
+graph representation, we employ a fully-connected
+attention module to characterize inter-vertex interactions, while further introducing edge-aware attentive biases to particularly handle the graph structure
+and heterogeneity. This enables us to capture not
+only local but also global dependencies within the
+fact. Our approach directly encodes each n-ary fact
+as a whole graph so as to better capture rich associations therein. In this sense, we call it GRAph-based
+N-ary relational learning (GRAN).
+The most similar prior art to this work is STARE
+(Galkin et al., 2020), which uses a message passing
+based graph encoder to obtain relation (attribute)
+and entity (value) embeddings, and feeds these embeddings into a Transformer (Vaswani et al., 2017)
+decoder to score n-ary facts. Our approach is more
+neatly designed by (1) excluding the computationalheavy graph encoder which, according to a contemporaneous study (Yu and Yang, 2021), may not be
+necessary given an expressive enough decoder, and
+(2) modeling the full n-ary structure of a fact during
+decoding which enables to capture not only global
+but also local dependencies therein.
+We evaluate our approach on a variety of n-ary
+link prediction benchmarks. Experimental results
+reveal that GRAN works particularly well in learn-
+
+ing and reasoning with n-ary relational facts, consistently and substantially outperforming current
+state-of-the-art across all the benchmarks. Our main
+contributions are summarized as follows:
+• We present a novel graph-based approach to
+learning and reasoning with n-ary facts, capable of capturing rich associations therein.
+• We demonstrate the effectiveness and superiority of our approach, establishing new stateof-the-art across a variety of benchmarks.
+
+2
+
+Problem statement
+
+This section formally defines n-ary relational facts
+and the link prediction task on this kind of data.
+Definition 1 (N-ary relational fact) An n-ary relational fact F is a primary subject-relation-object
+triple (s, r, o) coupled with m auxiliary attributevalue pairs {(ai : vi )}m
+i=1 , where r, a1 , · · · , am ∈
+R and s, o, v1 , · · · , vm ∈ E, with R and E being
+the sets of relations and entities, respectively. We
+slightly abuse terminology here by referring to the
+primary relation and all attributes as relations, and
+referring to the subject, object, and values as entities unless otherwise specified. The arity of the fact
+is (m+ 2), i.e., the number of entities in the fact.
+Definition 2 (N-ary link prediction) N-ary link
+prediction aims to predict a missing element from
+an n-ary fact. The missing element can be either an
+entity ∈ {s, o, v1 , · · · , vm } or a relation ∈ {r, a1 ,
+· · · , am }, e.g., to predict the primary subject of
+ the
+incomplete n-ary fact (?, r, o), {(ai :vi )}m
+i=1 .
+
+3
+
+Graph-based n-ary relational learning
+
+This section presents GRAN, our graph-based approach to n-ary link prediction. There are two key
+factors of our approach: graph representation and
+graph learning. The former represents n-ary facts
+as graphs, and the latter learns with these graphs to
+perform inference on n-ary facts.
+3.1
+
+Graph representation
+
+We elaborate the first key factor: graph representation of n-ary facts. Given an n-ary
+fact defined as
+
+F = (s, r, o), {(ai : vi )}m
+,
+we
+reformulate it
+i=1
+equivalently as a heterogeneous graph G = (V, L).
+The vertex set V consists of all entities and relations
+in the fact, i.e., V = {r, s, o, a1 , · · ·, am , v1 , · · ·,
+vm }. The link set L consists of (2m+2) undirected
+edges of four types between the vertices, i.e.,
+
+397
+
+• 1 subject-relation edge (s, r),
+• 1 object-relation edge (o, r),
+• m relation-attribute edges {(r, ai )}m
+i=1 ,
+• m attribute-value edges {(ai , vi )}m
+i=1 .
+
+Edge-biased fully-connected attention
+
+Linear & Softmax
+Add & Norm
+Feed Forward
+
+The graph heterogeneity is reflected in that the vertices and links are both typed, with type mapping
+functions φ : V → {entity, relation} and ψ : L → {
+subject-relation, object-relation, relation-attribute,
+attribute-value}, respectively. Figure 1 provides a
+visual illustration of this heterogenous graph.
+As we can see, the graph representation retains
+the full semantics of a given fact. It also enables us
+to model the fact as a whole and capture all possible
+interactions therein, which, as we will show later in
+our experiments, is crucial for learning with n-ary
+relational facts.
+3.2
+
+Add & Norm
+Edge-biased
+fully-connected attention
+Normal attention
+Edge-biased attention (subject-relation)
+
+Input Embedding
+
+Edge-biased attention (relation-attribute)
+Edge-biased attention (attribute-value)
+
+Figure 2: Overview of the graph learning process, with
+edge-biased fully-connected attention illustrated.
+
+aim of this attention is to aggregate information
+from different vertices and update vertex representations, by taking into account the graph structure
+and its heterogeneity. We employ multi-head attention with H heads, each applied independently to
+the input (x1 , · · ·, x|V| ) ∈ Rdx to generate updated
+vertex representations (zh1 , · · ·, zh|V| ) ∈ Rdz for h
+= 1, · · ·, H. These updated vertex representations
+are concatenated and linearly transformed to generate final attention output. We set dx = d and dz =
+d
+H for all layers and heads. Below we describe the
+specific design of each head, and we drop the head
+index h for notational brevity.
+Our attention follows the traditional query-keyvalue attention (Vaswani et al., 2017). Specifically,
+for each input xi , we project it into a triple of query,
+key, and value as (WQ xi , WK xi , WV xi ) ∈ Rdz ,
+using parameters WQ , WK , WV ∈ Rdz ×dx , respectively. Then we measure the similarity between
+each pair of vertices, say i and j, as a scaled dot
+product of i’s query and j’s edge-biased key:
+
+Graph learning
+
+The second key factor is learning with heterogeneous graphs to perform inference on n-ary facts.
+Given an incomplete n-ary fact with
+ a missing element, say (?, r, o), {(ai : vi )}m
+i=1 , which is represented as a heterogeneous graph, we feed the graph
+into an embedding layer, a stack of L successive
+graph attention layers, and a final prediction layer
+to predict the missing element, say s. This whole
+process is sketched in Figure 2 (left).
+The input embedding layer maps the elements of
+the input n-ary fact or, equivalently, the vertices of
+the input graph, to their continuous vector representations (the missing element is denoted by a special
+token [MASK]). The L graph attention layers then
+repeatedly encode the graph and update its vertex
+representations. Our graph attention generally inherits from Transformer (Vaswani et al., 2017) and
+its fully-connected attention which captures universal inter-vertex associations, but further introduces
+edge-aware attentive biases to particularly handle
+graph structure and heterogeneity. As such, we call
+it edge-biased fully-connected attention. After the
+graph encoding process, we use the representation
+of the special token [MASK] to predict the missing
+element. In the rest of this section, we emphasize
+the edge-biased fully-connected attention, and refer
+readers to (Vaswani et al., 2017) and Appendix A
+for other modules of our graph attention layer.
+Edge-biased fully-connected attention We are
+given an input graph G = (V, L), with vertex type
+mapping function φ and link type mapping function
+ψ. Vertices are associated with hidden states (x1 ,
+· · ·, x|V| ) ∈ Rdx generated by previous layers. The
+
+Edge-biased attention (object-relation)
+
+αij =
+
+(WQ xi )> (WK xj + eK
+ij )
+√
+.
+dz
+
+(1)
+
+After we obtain the similarity scores αij , a softmax
+operation is applied, and the edge-biased values
+are aggregated accordingly to generate the updated
+representation for each vertex i:
+zi =
+
+|V|
+X
+
+exp (αij )
+(WV xj + eVij ).
+P|V|
+j=1
+k=1 exp (αik )
+
+(2)
+
+We call this attention fully-connected as it takes
+into account similarity between any two vertices i
+and j. We call it edge-biased as it further introduces
+V
+dz
+attentive biases eK
+ij , eij ∈ R to encode the typed
+edge between i and j, one to generate edge-biased
+398
+
+key (cf. Eq. (1)) and the other edge-biased value
+(cf. Eq. (2)). Introducing eK
+ij enables our attention
+to encode not only global dependencies that universally exist between any pair of vertices, but also
+local dependencies that are particularly indicated
+by typed edges. Introducing eVij further propagates
+edge information to the attention output. If there is
+V
+no edge linking i and j we set eK
+ij = eij = 0, which,
+at this time, degenerates to the conventional fullyconnected attention used in Transformer (Vaswani
+V
+et al., 2017). As the attentive biases eK
+ij , eij can be
+designed freely to meet any desired specifications,
+this attention is in essence quite flexible, capable of
+modeling arbitrary relationships between the input
+elements. This idea has actually been applied, e.g.,
+to model relative positions between words within
+sentences (Shaw et al., 2018; Wang et al., 2019a),
+or to model various kinds of mention dependencies
+for relation extraction (Xu et al., 2021).
+Edge-aware attentive biases We now elaborate
+V
+how eK
+ij and eij are specifically designed for n-ary
+facts. Recall that given an n-ary fact represented as
+a heterogeneous graph G = (V, L), there are 4 distinct types of edges in the graph: subject-relation,
+object-relation, relation-attribute, attribute-value.
+To each we assign a pair of key and value biases.
+The attentive biases between vertices i and j are
+then defined as the biases associated with the type
+of the edge linking i and j:
+
+
+(0, 0),
+if (i,j) ∈
+/ L,
+
+
+
+K V
+
+(e1 ,e1 ), if ψ(i,j) = subject-relation,
+V
+V
+(eK
+(3)
+(eK
+ij ,eij ) =
+2 ,e2 ), if ψ(i,j) = object-relation,
+
+K
+V
+
+
+(e
+,e
+),
+if
+ψ(i,j)
+=
+relation-attribute,
+3
+3
+
+
+ K V
+(e4 ,e4 ), if ψ(i,j) = attribute-value.
+
+
+p = S OFTMAX W2> (W1 h + b1 ) + b2 .
+
+Model training
+
+We directly use n-ary link prediction as our training
+task. Specifically,
+given an n-ary fact F= (s, r, o),
+
+m
+{(ai :vi )}i=1 in the training set we create (2m +
+3) training instances for it, each to predict a missing
+
+(4)
+
+Here, we share W2 with the weight matrix of the
+input embedding layer, and W1 , b1 , b2 are freely
+learnable. The final output p is a probability distribution over entities in E or relations in R, depending on the type of the missing element.
+We use the cross-entropy between the prediction
+and the label as our training loss:
+L=
+
+V
+dz for k = 1, 2, 3, 4 are the key
+Here eK
+k , ek ∈ R
+and value biases corresponding to the 4 edge types,
+shared across all layers and heads. In this way, the
+graph structure (whether there is an edge between
+two vertices) and its heterogeneity (which type the
+edge is between two vertices) can be well encoded
+into the attentive biases, and then propagated to the
+final attention output. Figure 2 (right) visualizes
+the edge-biased attention between pairs of vertices
+in an n-ary fact.
+
+3.3
+
+element (either an entity or a relation) given other
+elements in the fact, e.g., (?, r, o), {(ai :vi )}m
+i=1
+is to predict the primary subject and the answer to
+which is s. Here and in what follows we denote a
+F, with the missing element
+training instance as e
+indicated by a special token [MASK]. This training
+instance is reformulated as a heterogeneous graph
+Ge with vertices (x1 , · · ·, xk ), where k = 2m + 3 is
+the total number of vertices therein. The label is
+denoted as y. We have y ∈ E for entity prediction
+and y ∈ R for relation prediction.
+Each training instance Fe or, equivalently, the
+corresponding graph Ge is fed into the embedding,
+graph attention, and final prediction layers to predict the missing element, as we introduced above.
+Suppose after the successive graph attention layers
+we obtain for the vertices (x1 , · · ·, xk ) their hidden
+states (h1 , · · ·, hk ) ∈ Rd . The hidden state corresponding to [MASK], denoted as h for brevity, is
+used for the final prediction. The prediction layer is
+constructed by two linear transformations followed
+by a standard softmax operation:
+
+X
+t
+
+yt log pt ,
+
+(5)
+
+where pt is the t-th entry of the prediction p, and
+yt the t-th entry of the label y. As a one-hot label
+restricts each prediction task to a single answer,
+which might not be the case in practice, we employ
+label smoothing to lessen this restriction. Specifically, for entity prediction, we set yt = 1−(e) for
+(e)
+the target entity and yt = |E|−1
+for each of the other
+entities, where (e) is a small entity label smoothing rate. For relation prediction yt is set in a similar
+way, with relation label smoothing rate (r) . The
+loss is minimized using Adam optimizer (Kingma
+and Ba, 2015). We use learning rate warmup over
+the first 10% training steps and linear decay of the
+learning rate. We also use batch normalization and
+dropout after each layer and sub-layer to regularize,
+stabilize, and speed up training.
+Unlike previous methods which score individual
+facts and learn from positive-negative pairs (Rosso
+
+399
+
+et al., 2020; Guan et al., 2020), our training scheme
+bears two advantages: (1) Directly using n-ary link
+prediction as the training task can effectively avoid
+training-test discrepancy. (2) Introducing a special
+token [MASK] enables us to score a target element
+against all candidates simultaneously, which accelerates convergence during training and speeds up
+evaluation drastically (Dettmers et al., 2018).
+
+4
+
+Experiments and results
+
+We evaluate GRAN in the link prediction task on
+n-ary facts. This section presents our experiments
+and results.
+4.1
+
+Datasets
+
+We consider standard n-ary link prediction benchmarks including:
+JF17K (Zhang et al., 2018)2 is collected from
+Freebase. On this dataset, an n-ary relation is predefined by a set of attributes, and facts of this relation
+should have all corresponding values completely
+given. Take music.group membership as an example. All facts of this relation should get three values
+w.r.t. the predefined attributes, e.g., (Guitar, Dean
+Fertita, Queens of the Stone Age). The maximum
+arity of the relations there is 6.
+WikiPeople (Guan et al., 2019)3 is derived from
+Wikidata concerning entities of type human. On
+this dataset, n-ary facts are already represented as
+primary triples with auxiliary attribute-value pairs,
+which is more tolerant to data incompleteness. The
+maximum arity there is 9. As the original dataset
+also contains literals, we follow (Rosso et al., 2020;
+Galkin et al., 2020) and consider another version
+that filters out statements containing literals. This
+filtered version is referred to as WikiPeople− , and
+the maximum arity there is 7.
+JF17K-3, JF17K-4, WikiPeople-3, and WikiPeople-4 (Liu et al., 2020)4 are subsets of JF17K
+and WikiPeople, consisting solely of 3-ary and 4ary relational facts therein, respectively.
+For JF17K and its subsets, we transform the representation of an n-ary fact to a primary triple coupled with auxiliary attribute-value pairs. We follow
+(Rosso et al., 2020; Galkin et al., 2020) and directly
+take the values corresponding to the first and second attributes as the primary subject and object,
+respectively. Other attributes and values are taken
+2
+
+https://github.com/lijp12/SIR/
+https://github.com/gsp2014/NaLP
+4
+https://github.com/liuyuaa/GETD
+3
+
+as auxiliary descriptions. Facts on each dataset are
+split into train/dev/test sets, and we use the original
+split. On JF17K which provides no dev set, we split
+20% of the train set for development. The statistics
+of these datasets are summarized in Table 1.
+4.2
+
+Baseline methods
+
+We compare against the following state-of-the-art
+n-ary link prediction techniques:
+RAE (Zhang et al., 2018) represents an n-ary
+fact as an (n + 1)-tuple consisting of the predefined
+relation and its n values. It generalizes a binary link
+prediction method TransH (Wang et al., 2014) to
+the higher-arity case, which measures the validity
+of a fact as the compatibility between its n values.
+NaLP (Guan et al., 2019) and RAM (Liu et al.,
+2021) represent an n-ary fact as a set of attributevalue pairs. Then, NaLP employs a convolutional
+neural network followed by fully connected neural
+nets to model the relatedness of such attribute-value
+pairs and accordingly measure the validity of a fact.
+RAM further encourages to model the relatedness
+between different attributes and also the relatedness
+between an attribute and all involved values.
+HINGE(Rosso et al., 2020) and NeuInfer(Guan
+et al., 2020) regard an n-ary fact as a primary triple
+with auxiliary attribute-value pairs. Then they deploy neural modules to measure the validity of the
+primary triple and its compatibility with each auxiliary description, and combine these modules to
+obtain the overall score of a fact. As different auxiliary descriptions are modeled independently before
+aggregation, these two methods show limited ability to model full associations within n-ary facts.
+STARE (Galkin et al., 2020) is a recently proposed method generalizing graph convolutional networks (Kipf and Welling, 2017) to n-ary relational
+KGs. It employs a message passing based graph
+encoder to obtain entity/relation embeddings, and
+feeds these embeddings to Transformer decoder to
+score n-ary facts. Hy-Transformer (Yu and Yang,
+2021) replaces the graph encoder with light-weight
+embedding processing modules, achieving higher
+efficiency without sacrificing effectiveness. These
+two methods employ vanilla Transformer decoders,
+ignoring specific n-ary structures during decoding.
+n-CP, n-TuckER, and GETD (Liu et al., 2020)
+are tensor factorization approaches to n-ary link
+prediction. They all follow RAE and represent each
+n-ary fact as an (n+1)-tuple. A whole KG can thus
+be represented as a binary valued (n + 1)-way ten-
+
+400
+
+All facts
+
+Higher-arity facts (%)
+
+Entities
+
+Relations
+
+Train
+
+Dev
+
+Test
+
+Arity
+
+JF17K
+WikiPeople
+WikiPeople−
+
+100,947
+382,229
+369,866
+
+46,320 (45.9%)
+44,315 (11.6%)
+9,482 (2.6%)
+
+28,645
+47,765
+34,825
+
+501
+193
+178
+
+76,379
+305,725
+294,439
+
+–
+38,223
+37,715
+
+24,568
+38,281
+37,712
+
+2-6
+2-9
+2-7
+
+JF17K-3
+JF17K-4
+WikiPeople-3
+WikiPeople-4
+
+34,544
+9,509
+25,820
+15,188
+
+34,544 (100%)
+9,509 (100%)
+25,820 (100%)
+15,188 (100%)
+
+11,541
+6,536
+12,270
+9,528
+
+208
+69
+112
+95
+
+27,635
+7,607
+20,656
+12,150
+
+3,454
+951
+2,582
+1,519
+
+3,455
+951
+2,582
+1,519
+
+3
+4
+3
+4
+
+Table 1: Dataset statistics, where the columns respectively indicate the number of all facts, n-ary facts with n > 2,
+entities, relations, facts in train/dev/test sets, and all possible arities.
+
+sor X ∈ {0, 1}|R|×|E|×···×|E| , where x = 1 means
+the corresponding fact is true and x = 0 otherwise.
+X is then decomposed and approximated by a lowrank tensor X̂ that estimates the validity of all facts.
+Different tensor decomposition strategies can be
+applied, e.g., n-CP generalizes CP decomposition
+(Kruskal, 1977) and n-TuckER is built on TuckER
+(Balazevic et al., 2019). As the tensor representation inherently requires all facts to have the same
+arity, these methods are not applicable to datasets
+of mixed arities, e.g., JF17K and WikiPeople.
+4.3
+
+4 attention heads, hidden size d = 256, batch size
+b = 1024, and learning rate η = 5e−4, fixed across
+all the datasets. Besides, on each dataset, we tune
+entity/relation label smoothing rate (e) /(r) , dropout rate ρ, and training epochs τ in their respective
+ranges. The optimal configuration is determined by
+dev MRR. We leave the tuning ranges and optimal
+values of these hyperparameters to Appendix B. After determining the optimal configuration on each
+dataset, we train with a combination of the train and
+dev splits and evaluate on the test split, as practiced
+in (Galkin et al., 2020).
+
+GRAN variants
+
+We evaluate three variants of GRAN to investigate
+the impact of modeling graph structure and heterogeneity, including:
+GRAN-hete is the full model introduced above. It
+uses edge representations defined in Eq. (3), which
+encode both graph structure (whether there is an
+edge) and heterogeneity (which type the edge is).
+GRAN-homo retains graph structure but ignores
+heterogeneity. There are only two groups of edge
+V
+K V
+attentive biases: (eK
+ij , eij ) = (0, 0) or (eij , eij ) =
+(eK , eV ). The former is used if there is no edge between vertices i and j, while the latter is employed
+whenever the two vertices are linked, irrespective of
+the type of the edge between them. This in essence
+views an n-ary fact as a homogeneous graph where
+all edges are of the same type.
+GRAN-complete considers neither graph structure
+V
+nor heterogeneity. It simply sets (eK
+ij , eij ) = (0, 0)
+for all vertex pairs. The edge-biased attention thus
+degenerates to the conventional one used in Transformer, which captures only global dependencies
+between vertices. This in essence regards an n-ary
+fact as a complete graph in which any two vertices
+are connected by an (untyped) edge. STARE and
+Hy-Transformer are most similar to this variant.
+We use the following configurations for all variants of GRAN: L = 12 graph attention layers, H =
+
+4.4
+
+Evaluation protocol and metrics
+
+During evaluation, we distinguish between entity
+prediction and relation prediction. Take entity prediction as an example. For each test n-ary fact, we
+replace one of its entities (i.e., subject, object, or
+an auxiliary value) with the special token [MASK],
+feed the masked graph into GRAN, and obtain a
+predicted distribution of the answer over all entities
+∈ E. Then we sort the distribution probabilities in
+descending order and get the rank of the correct answer. During ranking, we ignore facts that already
+exist in the train, dev, or test split. We repeat this
+whole procedure for all specified entities in the test
+fact, and report MRR and Hits@k for k = 1, 10
+aggregated on the test split. MRR is the average of
+reciprocal rankings, and Hits@k is the proportion
+of top k rankings (abbreviated as H@k). The same
+evaluation protocol and metrics also apply to relation prediction, where a relation can be either the
+primary relation or an auxiliary attribute.
+4.5
+
+Results on datasets of mixed arities
+
+Table 2 presents entity prediction results on JF17K
+and the two versions of WikiPeople, which consist
+of facts with mixed arities.5 We consider two set-
+
+401
+
+5
+Tensor factorization based approaches which require all
+facts to have the same arity are not applicable here.
+
+JF17K
+All Entities
+
+JF17K
+Subject/Object
+
+WikiPeople−
+Subject/Object
+
+WikiPeople
+All Entities
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+RAE
+NaLP
+HINGE
+NeuInfer
+RAM
+STARE
+Hy-Transformer
+
+.310
+.366
+–
+.517
+.539
+–
+–
+
+.219
+.290
+–
+.436
+.463
+–
+–
+
+.504
+.516
+–
+.675
+.690
+–
+–
+
+.215
+.221
+.449
+–
+–
+.574
+.582
+
+.215
+.165
+.361
+–
+–
+.496
+.501
+
+.467
+.331
+.624
+–
+–
+.725
+.742
+
+.172
+.338
+–
+.350
+.380
+–
+–
+
+.102
+.272
+–
+.282
+.279
+–
+–
+
+.320
+.466
+–
+.467
+.539
+–
+–
+
+.059
+.408
+.476
+–
+–
+.491
+.501
+
+.059
+.331
+.415
+–
+–
+.398
+.426
+
+.306
+.546
+.585
+–
+–
+.648
+.634
+
+GRAN-hete
+GRAN-homo
+GRAN-complete
+
+.656
+.650
+.622
+
+.582
+.576
+.546
+
+.799
+.795
+.774
+
+.617
+.611
+.591
+
+.539
+.533
+.510
+
+.770
+.767
+.753
+
+.479
+.465
+.460
+
+.410
+.386
+.381
+
+.604
+.602
+.601
+
+.503
+.487
+.489
+
+.438
+.410
+.413
+
+.620
+.618
+.617
+
+Table 2: Entity prediction results on JF17K and WikiPeople. RAE and NaLP results for predicting all entities are
+collected from (Guan et al., 2020), and those for predicting the primary subject/object are collected from (Rosso
+et al., 2020). Other baseline results are collected from their original literatures. Best scores are highlighted in bold,
+and “–” denotes missing scores.
+JF17K
+All Relations
+
+JF17K
+Primary Relation
+
+WikiPeople
+All Relations
+
+WikiPeople−
+Primary Relation
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+NaLP
+HINGE
+NeuInfer
+
+.825
+–
+.861
+
+.762
+–
+.832
+
+.927
+–
+.904
+
+.639
+.937
+–
+
+.547
+.901
+–
+
+.822
+.989
+–
+
+.735
+–
+.765
+
+.595
+–
+.686
+
+.938
+–
+.897
+
+.482
+.950
+–
+
+.320
+.916
+–
+
+.852
+.998
+–
+
+GRAN-hete
+GRAN-homo
+GRAN-complete
+
+.996
+.980
+.979
+
+.993
+.965
+.963
+
+.999
+.998
+.998
+
+.992
+.964
+.963
+
+.988
+.939
+.935
+
+.998
+.997
+.997
+
+.960
+.940
+.940
+
+.946
+.910
+.910
+
+.977
+.975
+.976
+
+.957
+.932
+.935
+
+.942
+.899
+.902
+
+.976
+.971
+.974
+
+Table 3: Relation prediction results on JF17K and WikiPeople. Baseline results for predicting all relations taken
+from (Guan et al., 2019, 2020), and those for predicting the primary relation taken from (Rosso et al., 2020). Best
+scores are highlighted in bold, and “–” denotes missing scores.
+
+tings: (1) predicting all entities s, o, v1 , · · · , vm in
+an n-ary fact and (2) predicting only the subject s
+and object o. This enables us to make a direct comparison to previous literatures (Guan et al., 2020;
+Rosso et al., 2020; Galkin et al., 2020). From the results, we can see that (1) The optimal setting of our
+approach offers consistent and substantial improvements over all the baselines across all the datasets
+in almost all metrics, showing its significant effectiveness and superiority in entity prediction within
+n-ary facts. (2) All the variants, including the less
+expressive GRAN-homo and GRAN-complete, perform
+quite well, greatly surpassing the competitive baselines in almost all cases except for the WikiPeople−
+dataset. This verifies the superior effectiveness of
+modeling n-ary facts as whole graphs so as to capture global dependencies between all relations and
+entities therein. (3) Among the variants, GRAN-hete
+offers the best performance. This demonstrates the
+necessity and superiority of further modeling specific graph structures and graph heterogeneity, so
+as to capture local dependencies reflected by typed
+
+edges linking relations and entities.
+Table 3 further shows relation prediction results
+on these datasets. Again, to make direct comparison with previous literatures, we consider two settings: (1) predicting all relations including the primary relation r and auxiliary attributes a1 , · · · , am
+and (2) predicting only the primary relation r. Here,
+on each dataset, GRAN models are fixed to their
+respective optimal configurations (see Appendix B)
+determined in the entity prediction task.6 The results show that GRAN variants perform particularly
+well in relation prediction. Among these variants,
+GRAN-hete performs the best, consistently outperforming the baselines and achieving extremely high
+performance across all the datasets. This is because
+relation prediction is, by nature, a relatively easy
+task due to a small number of candidate answers.
+
+402
+
+6
+
+Relation prediction typically requires much less training
+epochs than entity prediction according to our initial experiments. But we did not conduct hyperparameter searching for
+relation prediction, as the configurations we used, though not
+optimal, perform well enough in this task.
+
+JF17K-3
+All Entities
+
+JF17K-4
+All Entities
+
+WikiPeople-3
+All Entities
+
+WikiPeople-4
+All Entities
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+MRR
+
+H@1
+
+H@10
+
+RAE
+NaLP
+n-CP
+n-TuckER
+GETD
+
+.505
+.515
+.700
+.727
+.732
+
+.430
+.431
+.635
+.664
+.669
+
+.644
+.679
+.827
+.852
+.856
+
+.707
+.719
+.787
+.804
+.810
+
+.636
+.673
+.733
+.748
+.755
+
+.835
+.805
+.890
+.902
+.913
+
+.239
+.301
+.330
+.365
+.373
+
+.168
+.226
+.250
+.274
+.284
+
+.379
+.445
+.496
+.548
+.558
+
+.150
+.342
+.265
+.362
+.386
+
+.080
+.237
+.169
+.246
+.265
+
+.273
+.540
+.445
+.570
+.596
+
+GRAN-hete
+GRAN-homo
+GRAN-complete
+
+.806
+.803
+.730
+
+.759
+.755
+.670
+
+.896
+.896
+.862
+
+.852
+.848
+.844
+
+.801
+.795
+.794
+
+.939
+.937
+.930
+
+.416
+.410
+.408
+
+.325
+.315
+.314
+
+.608
+.606
+.602
+
+.431
+.426
+.365
+
+.309
+.305
+.248
+
+.642
+.631
+.604
+
+Table 4: Entity prediction results on the four JF17K and WikiPeople subsets. Baseline results are taken from (Liu
+et al., 2020). Best scores are highlighted in bold.
+JF17K
+Subject/Object
+
+GRAN-hete
+GRAN-homo
+GRAN-complete
+
+WikiPeople−
+
+WikiPeople
+Values
+
+Subject/Object
+
+Values
+
+Subject/Object
+
+Values
+
+n=2
+
+n>2
+
+n>2
+
+n=2
+
+n>2
+
+n>2
+
+n=2
+
+n>2
+
+n>2
+
+.413
+.409
+.409
+
+.768
+.759
+.725
+
+.758
+.753
+.705
+
+.495
+.479
+.478
+
+.361
+.354
+.353
+
+.471
+.467
+.415
+
+.503
+.487
+.489
+
+.505
+.486
+.480
+
+.713
+.690
+.665
+
+Table 5: Breakdown performance of the GRAN variants in entity prediction task on JF17K and WikiPeople. Only
+MRR scores are reported.
+
+4.6
+
+Results on datasets of a single arity
+
+Table 4 presents entity prediction results on the four
+subsets of JF17K and WikiPeople, which consist
+solely of 3-ary or 4-ary facts. Here, an entity means
+either the subject, the object, or an attribute value.
+On these four single-arity subsets, tensor factorization based approaches like n-CP, n-TuckER, and
+GETD apply quite well and have reported promising performance (Liu et al., 2020). From the results,
+we can observe similar phenomena as from Table 2.
+The GRAN variants perform particularly well, all
+surpassing or at least performing on par with the
+baselines across the datasets. And GRAN-hete, again,
+offers the best performance in general among the
+three variants.
+4.7
+
+Further analysis
+
+We further look into the breakdown entity prediction performance of the GRAN variants on different
+arities. More specifically, we group the test split of
+each dataset into binary (n = 2) and n-ary (n > 2)
+categories. Entity prediction means predicting the
+subject/object for the binary category, or predicting
+an attribute value in addition for the n-ary category.
+Table 5 presents the breakdown MRR scores in all
+these different cases on JF17K, WikiPeople, and
+WikiPeople− , with the GRAN variants set to their
+respective optimal configurations on each dataset
+
+(see Appendix B). Among the variants GRAN-hete
+performs best in all cases, which again verifies the
+necessity and superiority of modeling n-ary facts
+as heterogeneous graphs. Ignoring the graph heterogeneity (GRAN-homo) or further graph structures
+(GRAN-complete) always leads to worse performance,
+particularly when predicting auxiliary attribute values in higher-arity facts.
+
+5
+
+Related work
+
+Link prediction on binary relational data Most
+previous work of learning with knowledge graphs
+(KGs) focused on binary relations. Among different binary relational learning techniques, embedding based models have received increasing attention in recent years due to their effectiveness and
+simplicity. The idea there is to represent symbolic
+entities and relations in a continuous vector space
+and measure the validity of a fact in that space. This
+kind of models can be roughly grouped into three
+categories: translation distance based (Bordes et al.,
+2013; Wang et al., 2014; Sun et al., 2019), semantic
+matching based (Trouillon et al., 2016; Balazevic
+et al., 2019), and neural network based (Dettmers
+et al., 2018; Schlichtkrull et al., 2018), according to
+the design of validity scoring functions. We refer
+readers to (Nickel et al., 2016; Wang et al., 2017; Ji
+et al., 2021) for thorough reviews of the literature.
+
+403
+
+Link prediction on n-ary relational data Since
+binary relations oversimplify the complex nature
+of the data stored in KGs, a few recent studies have
+started to explore learning and reasoning with n-ary
+relational data (n > 2), in particular via embedding
+based approaches. Most of these studies represent
+n-ary facts as tuples of pre-defined relations with
+corresponding attribute values, and generalize binary relational learning methods to the n-ary case,
+e.g., m-TransH (Wen et al., 2016) and RAE (Zhang
+et al., 2018) generalize TransH (Wang et al., 2014),
+a translation distance based embedding model for
+binary relations, while n-CP, n-TuckER, and GETD
+(Liu et al., 2020) generalize 3-way tensor decomposition techniques to the higher-arity case. NaLP
+(Guan et al., 2019) and RAM (Liu et al., 2021) are
+slightly different approaches which represent n-ary
+facts directly as groups of attribute-value pairs and
+then model relatedness between such attributes and
+values. In these approaches, however, attributes of
+an n-ary fact are assumed to be equally important,
+which is often not the case in reality. Rosso et al.
+(2020) and Guan et al. (2020) therefore proposed
+to represent n-ary facts as primary triples coupled
+with auxiliary attribute-value pairs, which naturally
+discriminates the importance of different attributes.
+The overall validity of a fact is then measured by
+the validity of the primary triple and its compatibility with each attribute-value pair. STARE (Galkin
+et al., 2020) follows the same representation form
+of n-ary facts, and generalizes graph convolutional
+networks to n-ary relational KGs to learn entity and
+relation embeddings. These embeddings are then
+fed into a Transformer decoder to score n-ary facts.
+Nevertheless, during the decoding process STARE
+takes into account solely global dependencies and
+ignores the specific n-ary structure of a given fact.
+Transformer and its extensions Transformer
+(Vaswani et al., 2017) was initially devised as an
+encoder-decoder architecture for machine translation, and quickly received broad attention across all
+areas of natural language processing (Radford et al.,
+2018; Devlin et al., 2019; Yang et al., 2019). Transformer uses neither convolution nor recurrence, but
+instead is built entirely with (self-) attention layers.
+Recently, there has been a lot of interest in modifying this attention to further meet various desired
+specifications, e.g., to encode syntax trees (Strubell
+et al., 2018; Wang et al., 2019c), character-word
+lattice structures (Li et al., 2020), as well as relative
+positions between words (Shaw et al., 2018; Wang
+
+et al., 2019a). There are also a few recent attempts
+that apply vanilla Transformer (Wang et al., 2019b)
+or hierarchical Transformer (Chen et al., 2020) to
+KGs, but mainly restricted to binary relations and
+deployed with conventional attention. This work,
+in contrast, deals with higher-arity relational data
+represented as heterogeneous graphs, and employs
+modified attention to encode graph structure and
+heterogeneity.
+
+6
+
+Conclusion
+
+This paper studies link prediction on higher-arity relational facts and presents a graph-based approach
+to this task. For each given n-ary fact, our approach
+(1) represents the fact as a heterogeneous graph in
+which the semantics of the fact are fully retained;
+(2) models the graph using fully-connected attention with edge-aware attentive biases so as to capture both local and global dependencies within the
+given fact. By modeling an n-ary fact as a whole
+graph, our approach can more effectively capture
+entity relation associations therein, which is crucial
+for inference on such facts. Link prediction results
+on a variety of n-ary relational benchmarks demonstrate the significant effectiveness and superiority
+of our approach.
+As future work, we would like to (1) verify the
+effectiveness of GRAN on newly introduced benchmarks such as WD50K (Galkin et al., 2020) and
+FB-AUTO (Fatemi et al., 2020); (2) investigate the
+usefulness of specific modules, e.g., positional embeddings and various forms of attentive biases in
+GRAN; and (3) integrate other types of data in a
+KG, e.g., entities’s textual descriptions, for better
+n-ary link prediction.
+
+Acknowledgments
+We would like to thank the anonymous reviewers
+for their insightful suggestions. This work is supported by the National Key Research and Development Program of China (No.2020AAA0109400)
+and the Natural Science Foundation of China (No.
+61876223).
+
+404
+
+References
+Jimmy Lei Ba, Jamie Ryan Kiros, and Geoffrey E Hinton. 2016. Layer normalization. arXiv preprint
+arXiv:1607.06450.
+Ivana Balazevic, Carl Allen, and Timothy Hospedales.
+2019. TuckER: Tensor factorization for knowledge
+
+graph completion. In Proceedings of the 2019 Conference on Empirical Methods in Natural Language
+Processing and the 9th International Joint Conference on Natural Language Processing, pages 5188–
+5197.
+Kurt Bollacker, Colin Evans, Praveen Paritosh, Tim
+Sturge, and Jamie Taylor. 2008. Freebase: A collaboratively created graph database for structuring human knowledge. In Proceedings of the 2008 ACM
+SIGMOD International Conference on Management
+of Data, pages 1247–1250.
+Antoine Bordes, Nicolas Usunier, Alberto GarciaDuran, Jason Weston, and Oksana Yakhnenko.
+2013. Translating embeddings for modeling multirelational data. In Advances in Neural Information
+Processing Systems, pages 2787–2795.
+Sanxing Chen, Xiaodong Liu, Jianfeng Gao, Jian Jiao,
+Ruofei Zhang, and Yangfeng Ji. 2020. HittER: Hierarchical Transformers for knowledge graph embeddings. arXiv preprint arXiv:2008.12813.
+Tim Dettmers, Pasquale Minervini, Pontus Stenetorp,
+and Sebastian Riedel. 2018. Convolutional 2D
+knowledge graph embeddings. In Proceedings of
+the Thirty-Second AAAI Conference on Artificial Intelligence, pages 1811–1818.
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and
+Kristina Toutanova. 2019. BERT: Pre-training of
+deep bidirectional transformers for language understanding. In Proceedings of the 2019 Conference of
+the North American Chapter of the Association for
+Computational Linguistics: Human Language Technologies, pages 4171–4186.
+Xin Dong, Evgeniy Gabrilovich, Geremy Heitz, Wilko
+Horn, Ni Lao, Kevin Murphy, Thomas Strohmann,
+Shaohua Sun, and Wei Zhang. 2014. Knowledge
+vault: A web-scale approach to probabilistic knowledge fusion. In Proceedings of the 20th ACM
+SIGKDD International Conference on Knowledge
+Discovery and Data Mining, pages 601–610.
+Bahare Fatemi, Perouz Taslakian, David Vazquez, and
+David Poole. 2020. Knowledge hypergraphs: Prediction beyond binary relations. In Proceedings of
+the Twenty-Ninth International Joint Conference on
+Artificial Intelligence, pages 2191–2197.
+
+Saiping Guan, Xiaolong Jin, Yuanzhuo Wang, and
+Xueqi Cheng. 2019. Link prediction on n-ary relational data. In Proceedings of the 2019 World Wide
+Web Conference, pages 583–593.
+Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian
+Sun. 2016. Deep residual learning for image recognition. In Proceedings of the IEEE Conference on
+Computer Vision and Pattern Recognition, pages
+770–778.
+Dan Hendrycks and Kevin Gimpel. 2016. Gaussian error linear units (GELUs). arXiv preprint
+arXiv:1606.08415.
+Shaoxiong Ji, Shirui Pan, Erik Cambria, Pekka Marttinen, and S Yu Philip. 2021. A survey on knowledge graphs: Representation, acquisition, and applications. IEEE Transactions on Neural Networks and
+Learning Systems.
+Diederik P Kingma and Jimmy Ba. 2015. Adam: A
+method for stochastic optimization. In International
+Conference for Learning Representations.
+Thomas N Kipf and Max Welling. 2017. Semisupervised classification with graph convolutional
+networks. In International Conference for Learning
+Representations.
+Joseph B Kruskal. 1977. Three-way arrays: Rank and
+uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear
+Algebra and Its Applications, 18(2):95–138.
+Xiaonan Li, Hang Yan, Xipeng Qiu, and Xuanjing
+Huang. 2020. FLAT: Chinese NER using flat-lattice
+Transformer. In Proceedings of the 58th Annual
+Meeting of the Association for Computational Linguistics, pages 6836–6842.
+Yu Liu, Quanming Yao, and Yong Li. 2020. Generalizing tensor decomposition for n-ary relational knowledge bases. In Proceedings of The Web Conference
+2020, pages 1104–1114.
+Yu Liu, Quanming Yao, and Yong Li. 2021. Roleaware modeling for n-ary relational knowledge
+bases. arXiv preprint arXiv:2104.09780.
+Maximilian Nickel, Kevin Murphy, Volker Tresp, and
+Evgeniy Gabrilovich. 2016. A review of relational
+machine learning for knowledge graphs. Proceedings of the IEEE, 104(1):11–33.
+
+Mikhail Galkin, Priyansh Trivedi, Gaurav Maheshwari,
+Ricardo Usbeck, and Jens Lehmann. 2020. Message passing for hyper-relational knowledge graphs.
+In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing, pages
+7346–7359.
+
+Alec Radford, Karthik Narasimhan, Time Salimans,
+and Ilya Sutskever. 2018. Improving language understanding by generative pre-training. Technical report, OpenAI.
+
+Saiping Guan, Xiaolong Jin, Jiafeng Guo, Yuanzhuo
+Wang, and Xueqi Cheng. 2020. NeuInfer: Knowledge inference on n-ary facts. In Proceedings of the
+58th Annual Meeting of the Association for Computational Linguistics, pages 6141–6151.
+
+Paolo Rosso, Dingqi Yang, and Philippe CudréMauroux. 2020. Beyond triplets: Hyper-relational
+knowledge graph embedding for link prediction. In
+Proceedings of The Web Conference 2020, pages
+1885–1896.
+
+405
+
+Michael Schlichtkrull, Thomas N Kipf, Peter Bloem,
+Rianne Van Den Berg, Ivan Titov, and Max Welling.
+2018. Modeling relational data with graph convolutional networks. In European Semantic Web Conference, pages 593–607.
+
+Zhen Wang, Jianwen Zhang, Jianlin Feng, and Zheng
+Chen. 2014. Knowledge graph embedding by translating on hyperplanes. In Proceedings of the TwentyEighth AAAI Conference on Artificial Intelligence,
+pages 1112–1119.
+
+Peter Shaw, Jakob Uszkoreit, and Ashish Vaswani.
+2018. Self-attention with relative position representations. In Proceedings of the 2018 Conference of
+the North American Chapter of the Association for
+Computational Linguistics: Human Language Technologies, pages 464–468.
+
+Jianfeng Wen, Jianxin Li, Yongyi Mao, Shini Chen,
+and Richong Zhang. 2016. On the representation
+and embedding of knowledge bases beyond binary
+relations. In Proceedings of the Twenty-Fifth International Joint Conference on Artificial Intelligence,
+pages 1300–1307.
+
+Emma Strubell, Patrick Verga, Daniel Andor,
+David Weiss, and Andrew McCallum. 2018.
+Linguistically-informed self-attention for semantic
+role labeling. In Proceedings of the 2018 Conference on Empirical Methods in Natural Language
+Processing, pages 5027–5038.
+
+Robert West, Evgeniy Gabrilovich, Kevin Murphy,
+Shaohua Sun, Rahul Gupta, and Dekang Lin. 2014.
+Knowledge base completion via search-based question answering. In Proceedings of the 23rd International Conference on World Wide Web, pages 515–
+526.
+
+Zhiqing Sun, Zhi-Hong Deng, Jian-Yun Nie, and Jian
+Tang. 2019. RotatE: Knowledge graph embedding
+by relational rotation in complex space. In International Conference for Learning Representations.
+
+Benfeng Xu, Quan Wang, Yajuan Lyu, Yong Zhu, and
+Zhendong Mao. 2021. Entity structure within and
+throughout: Modeling mention dependencies for
+document-level relation extraction. arXiv preprint
+arXiv:2102.10249.
+
+Théo Trouillon, Johannes Welbl, Sebastian Riedel, Éric
+Gaussier, and Guillaume Bouchard. 2016. Complex
+embeddings for simple link prediction. In Proceedings of the 33rd International Conference on Machine Learning, pages 2071–2080.
+
+Zhilin Yang, Zihang Dai, Yiming Yang, Jaime Carbonell, Russ R Salakhutdinov, and Quoc V Le. 2019.
+XLNet: Generalized autoregressive pretraining for
+language understanding. In Advances in Neural Information Processing Systems, pages 5753–5763.
+
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob
+Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz
+Kaiser, and Illia Polosukhin. 2017. Attention is all
+you need. In Advances in Neural Information Processing Systems, pages 5998–6008.
+
+Donghan Yu and Yiming Yang. 2021.
+Improving hyper-relational knowledge graph completion.
+arXiv preprint arXiv:2104.08167.
+Richong Zhang, Junpeng Li, Jiajie Mei, and Yongyi
+Mao. 2018. Scalable instance reconstruction in
+knowledge bases via relatedness affiliated embedding. In Proceedings of the 2018 World Wide Web
+Conference, pages 1185–1194.
+
+Denny Vrandečić and Markus Krötzsch. 2014. Wikidata: A free collaborative knowledge base. Communications of the ACM, 57(10):78–85.
+Haoyu Wang, Ming Tan, Mo Yu, Shiyu Chang, Dakuo
+Wang, Kun Xu, Xiaoxiao Guo, and Saloni Potdar.
+2019a. Extracting multiple-relations in one-pass
+with pre-trained Transformers. In Proceedings of
+the 57th Annual Meeting of the Association for Computational Linguistics, pages 1371–1377.
+Quan Wang, Pingping Huang, Haifeng Wang, Songtai Dai, Wenbin Jiang, Jing Liu, Yajuan Lyu, Yong
+Zhu, and Hua Wu. 2019b. CoKE: Contextualized knowledge graph embedding. arXiv preprint
+arXiv:1911.02168.
+Quan Wang, Zhendong Mao, Bin Wang, and Li Guo.
+2017. Knowledge graph embedding: A survey of
+approaches and applications. IEEE Transactions
+on Knowledge and Data Engineering, 29(12):2724–
+2743.
+Yaushian Wang, Hung-Yi Lee, and Yun-Nung Chen.
+2019c. Tree Transformer: Integrating tree structures
+into self-attention. In Proceedings of the 2019 Conference on Empirical Methods in Natural Language
+Processing and the 9th International Joint Conference on Natural Language Processing, pages 1061–
+1070.
+
+A
+
+Graph attention layers
+
+After the input embedding layer, we employ a stack
+of L identical graph attention layers to encode the
+input graph before making final predictions. These
+graph attention layers generally follow the design
+of Transformer encoder (Vaswani et al., 2017), each
+of which consists of two sub-layers, i.e., an edgebiased fully-connected attention sub-layer followed
+by an element-wise feed-forward sub-layer. The
+attention sub-layer, as illustrated in Section 3.2, relates different vertices of the input graph to update
+its vertex representations. It computes attention in
+an edge-biased fully-connected fashion, which thus
+is able to capture both global and local dependencies within the graph. The feed-forward sub-layer
+is composed of two linear transformations with a
+GELU activation (Hendrycks and Gimpel, 2016) in
+between, applied to each element/vertex separately
+
+406
+
+and identically. We further introduce residual connections (He et al., 2016) and layer normalization
+(Ba et al., 2016) around each graph attention layer
+and its sub-layers. To facilitate these residual connections, all the layers and their sub-layers produce
+outputs of the same dimension d.
+
+B
+
+Hyperparameter settings
+
+We use the following hyperparameter settings for
+GRAN: L = 12 graph attention layers, H = 4 attention heads, hidden size d = 256, batch size b =1024,
+and learning rate η = 5e−4. These configurations
+are fixed across all the datasets. Besides, on each
+dataset we tune the following hyperparameters in
+their respective ranges:
+
+from positive-negative pairs, GRAN directly scores
+each target answer against all candidates in a single
+pass and drastically speeds up evaluation. GRAN is
+also much more efficient than STARE (Galkin et al.,
+2020), which is a graph encoder plus Transformer
+decoder architecture. By eliminating the computational heavy graph encoder, GRAN requires significantly less running time but still achieves better
+performance than STARE, e.g., GRAN-hete achieves
+.617 MRR within 3 hours while STARE takes about
+10 hours to achieve .574 MRR on JF17K; GRANhete achieves .503 MRR within 10 hours but STARE
+takes about 4 days to achieve a similar MRR on
+Wikipeople− (which is 9-10 times slower).
+
+• entity label smoothing rate (e) ∈ {.0, .1, .2,
+.3, .4, .5, .6, .7, .8, .9};
+• relation label smoothing rate (r) ∈ {.0, .1, .2,
+.3, .4, .5};
+• dropout rate ρ ∈ {.1, .2, .3, .4, .5};
+• training epochs τ from 20 to 200 in steps of
+20 on all the datasets.
+We determine the optimal configuration for GRANhete by dev MRR of entity prediction on each dataset.
+And then we directly set GRAN-homo and GRANcomplete to the same configuration. Table 6 presents
+the optimal configuration on each dataset.
+(e)
+
+(r)
+
+ρ
+
+τ
+
+JF17K
+WikiPeople
+WikiPeople−
+
+.9
+.2
+.2
+
+.0
+.2
+.1
+
+.2
+.1
+.1
+
+160
+200
+160
+
+JF17K-3
+JF17K-4
+WikiPeople-3
+WikiPeople-4
+
+.8
+.8
+.8
+.8
+
+.2
+.0
+.4
+.4
+
+.2
+.3
+.3
+.3
+
+180
+160
+100
+100
+
+Table 6: Optimal configuration of the GRAN variants
+on each dataset.
+
+C
+
+Infrastructure and runtime
+
+We train all the GRAN variants on one 16G V100
+GPU. With the hyperparameter settings specified in
+Appendix B, it takes about 3 hours to finish training
+and evaluation on JF17K, 17 hours on Wikipeople,
+10 hours on Wikipeople− , 1 hour on JF17K-3, 0.5
+hour on JF17K-4, Wikipeople-3, and WikiPeople-4.
+This runtime covers the whole training and evaluation process. Compared to previous methods like
+HINGE (Rosso et al., 2020) and NeuInfer (Guan
+et al., 2020) which score individual facts and learn
+407
+
+

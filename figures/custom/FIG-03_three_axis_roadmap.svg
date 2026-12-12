@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 475" width="1180" height="475" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+      <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B326B" flood-opacity="0.09"/>
+      </filter>
+      <marker id="arrNavy" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#114B9F"/>
+            </marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#008080"/>
+            </marker><marker id="arrOrange" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D95F02"/>
+            </marker><marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#5A6772"/>
+            </marker>
+    </defs>
+  <rect x="0" y="0" width="1180" height="475" fill="#FFFFFF"/>
+
+  <!-- LEFT ANCHOR: Wei et al. (EMNLP 2025 Survey) -->
+  <g filter="url(#softShadow)"><rect x="12" y="56" width="178" height="360" rx="13" fill="#FFFFFF"/></g>
+  <rect x="12" y="56" width="178" height="360" rx="13" fill="#F5F7FA" stroke="#D5DCE4" stroke-width="1.8"/>
+  <text x="101" y="92" text-anchor="middle" font-size="14.5" font-weight="700" fill="#191919">Wei et al.</text>
+  <text x="101" y="112" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5A6772">EMNLP 2025 Survey</text>
+  <line x1="32" y1="126" x2="170" y2="126" stroke="#D5DCE4" stroke-width="1.2"/>
+
+  <rect x="26" y="148" width="150" height="50" rx="9" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.3"/>
+  <text x="101" y="178" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5A6772">Spatial Mapping</text>
+
+  <rect x="26" y="212" width="150" height="50" rx="9" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.3"/>
+  <text x="101" y="242" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5A6772">Tensor Decomp.</text>
+
+  <rect x="26" y="280" width="150" height="66" rx="10" fill="#114B9F"/>
+  <text x="101" y="309" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Neural Networks</text>
+  <text x="101" y="329" text-anchor="middle" font-size="11" fill="#CFE2FF">Hyper-Relational</text>
+
+  <!-- Arrow from Survey Neural Networks to Axis 1 HINGE -->
+  <path d="M 176,313 L 190.0,313.0 Q 198.0,313.0 198.0,305.0 L 198.0,240.0 Q 198.0,232.0 206.0,232.0 L 228,232" fill="none" stroke="#114B9F" stroke-width="2.4" marker-end="url(#arrNavy)"/>
+
+  <!-- CENTER ZONE: Axis 1 (Transductive HKG) -->
+  <rect x="210" y="14" width="516" height="444" rx="14" fill="#F4F8FE" stroke="#7DA7E0" stroke-width="1.8"/>
+  <rect x="224" y="26" width="488" height="32" rx="8" fill="#114B9F"/>
+  <text x="468" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Trục 1: Ngữ cảnh Cục bộ vs. Toàn đồ thị (Transductive HKG)</text>
+
+  <!-- Card 1: HINGE -->
+  <g filter="url(#softShadow)"><rect x="232" y="152" width="136" height="160" rx="11" fill="#FFFFFF"/></g>
+  <rect x="232" y="152" width="136" height="160" rx="11" fill="#FFFFFF" stroke="#114B9F" stroke-width="1.8"/>
+  <rect x="232" y="152" width="136" height="32" rx="8" fill="#EAF1FB"/>
+  <text x="300" y="173" text-anchor="middle" font-size="11.5" font-weight="700" fill="#114B9F">CNN  |  WWW 2020</text>
+  <text x="300" y="206" text-anchor="middle" font-size="15.5" font-weight="800" fill="#191919">HINGE</text>
+  <line x1="248" y1="218" x2="352" y2="218" stroke="#D5DCE4" stroke-width="1"/>
+  <text x="300" y="241" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">Bộ ba gốc +</text>
+  <text x="300" y="259" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">Bộ năm rời rạc</text>
+  <text x="300" y="294" text-anchor="middle" font-size="11" fill="#5A6772">1-1 Scoring</text>
+
+  <!-- Card 2: StarE -->
+  <g filter="url(#softShadow)"><rect x="400" y="152" width="138" height="160" rx="11" fill="#FFFFFF"/></g>
+  <rect x="400" y="152" width="138" height="160" rx="11" fill="#FFFFFF" stroke="#114B9F" stroke-width="1.8"/>
+  <rect x="400" y="152" width="138" height="32" rx="8" fill="#EAF1FB"/>
+  <text x="469" y="173" text-anchor="middle" font-size="11.5" font-weight="700" fill="#114B9F">GNN  |  EMNLP 2020</text>
+  <text x="469" y="206" text-anchor="middle" font-size="15.5" font-weight="800" fill="#191919">StarE</text>
+  <line x1="416" y1="218" x2="522" y2="218" stroke="#D5DCE4" stroke-width="1"/>
+  <text x="469" y="241" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">Lan truyền toàn cục</text>
+  <text x="469" y="259" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">+ Chuẩn hóa WD50K</text>
+  <text x="469" y="294" text-anchor="middle" font-size="11" fill="#5A6772">1-N Scoring</text>
+
+  <!-- Card 3: GRAN -->
+  <g filter="url(#softShadow)"><rect x="570" y="152" width="140" height="160" rx="11" fill="#FFFFFF"/></g>
+  <rect x="570" y="152" width="140" height="160" rx="11" fill="#FFFFFF" stroke="#114B9F" stroke-width="2.2"/>
+  <rect x="570" y="152" width="140" height="32" rx="8" fill="#114B9F"/>
+  <text x="640" y="173" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Transformer | ACL-F 21</text>
+  <text x="640" y="206" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0B326B">GRAN</text>
+  <line x1="586" y1="218" x2="694" y2="218" stroke="#D5DCE4" stroke-width="1"/>
+  <text x="640" y="241" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">Edge-biased</text>
+  <text x="640" y="259" text-anchor="middle" font-size="12" font-weight="600" fill="#262626">Attention 4 cạnh</text>
+  <text x="640" y="294" text-anchor="middle" font-size="11" fill="#008080" font-weight="700">Nhanh gấp 9-10x</text>
+
+  <!-- Arrows & floating top pill callouts between HINGE -> StarE -> GRAN -->
+  <line x1="368" y1="232" x2="394" y2="232" stroke="#114B9F" stroke-width="2.4" marker-end="url(#arrNavy)"/>
+  <line x1="538" y1="232" x2="564" y2="232" stroke="#114B9F" stroke-width="2.4" marker-end="url(#arrNavy)"/>
+
+  <!-- Floating callout pills above arrows so zero collision with cards -->
+  <rect x="316" y="84" width="136" height="36" rx="8" fill="#FFFFFF" stroke="#7DA7E0" stroke-width="1.3"/>
+  <text x="384" y="106" text-anchor="middle" font-size="11.5" font-weight="700" fill="#114B9F">+ GNN toàn đồ thị</text>
+  <line x1="384" y1="120" x2="384" y2="224" stroke="#7DA7E0" stroke-width="1.3" stroke-dasharray="3,2"/>
+
+  <rect x="478" y="84" width="154" height="36" rx="8" fill="#FFFFFF" stroke="#7DA7E0" stroke-width="1.3"/>
+  <text x="555" y="106" text-anchor="middle" font-size="11.5" font-weight="700" fill="#114B9F">- GNN nặng, + 4 cạnh</text>
+  <line x1="555" y1="120" x2="555" y2="224" stroke="#7DA7E0" stroke-width="1.3" stroke-dasharray="3,2"/>
+
+  <!-- RIGHT TOP ZONE: Axis 2 (Inductive MetaNIR) -->
+  <rect x="826" y="14" width="342" height="212" rx="14" fill="#E6F5F4" stroke="#008080" stroke-width="2.0"/>
+  <rect x="842" y="26" width="310" height="30" rx="8" fill="#008080"/>
+  <text x="997" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Trục 2: Thế giới mở (Inductive)</text>
+
+  <g filter="url(#softShadow)"><rect x="868" y="74" width="282" height="134" rx="12" fill="#FFFFFF"/></g>
+  <rect x="868" y="74" width="282" height="134" rx="12" fill="#FFFFFF" stroke="#008080" stroke-width="2.0"/>
+  <rect x="868" y="74" width="282" height="32" rx="9" fill="#D4F0EE"/>
+  <text x="1009" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#008080">GNN + GRAN Scorer  |  COLING 2025</text>
+  <text x="1009" y="128" text-anchor="middle" font-size="16" font-weight="800" fill="#191919">MetaNIR</text>
+  <text x="1009" y="154" text-anchor="middle" font-size="12.5" font-weight="600" fill="#262626">Role Graph 16 mẫu vị trí</text>
+  <text x="1009" y="174" text-anchor="middle" font-size="12.5" font-weight="600" fill="#262626">+ Episodic Meta-learning</text>
+  <text x="1009" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="#008080">Unseen Entity &amp; Unseen Role</text>
+
+  <!-- Arrow GRAN -> MetaNIR cleanly routed in wide gutter x=726..826 -->
+  <path d="M 710,198 L 766.0,198.0 Q 776.0,198.0 776.0,188.0 L 776.0,154.0 Q 776.0,144.0 786.0,144.0 L 860,144" fill="none" stroke="#008080" stroke-width="2.6" marker-end="url(#arrTeal)"/>
+  <rect x="734" y="124" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#008080" stroke-width="1.3"/>
+  <text x="776" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#008080">+ Role Graph</text>
+  <text x="776" y="154" text-anchor="middle" font-size="10.5" font-weight="700" fill="#008080">&amp; Meta-learn</text>
+
+  <!-- RIGHT BOTTOM ZONE: Axis 3 (Unified Post-Survey UniHR) -->
+  <rect x="826" y="246" width="342" height="212" rx="14" fill="#FFF6F0" stroke="#D95F02" stroke-width="2.0" stroke-dasharray="7,4"/>
+  <rect x="842" y="258" width="310" height="30" rx="8" fill="#D95F02"/>
+  <text x="997" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Trục 3: Thống nhất Phân tầng (Hậu-Survey)</text>
+
+  <g filter="url(#softShadow)"><rect x="868" y="304" width="282" height="136" rx="12" fill="#FFFFFF"/></g>
+  <rect x="868" y="304" width="282" height="136" rx="12" fill="#FFFFFF" stroke="#D95F02" stroke-width="2.0"/>
+  <rect x="868" y="304" width="282" height="32" rx="9" fill="#FFE8D6"/>
+  <text x="1009" y="325" text-anchor="middle" font-size="12" font-weight="700" fill="#D95F02">Post-Survey  |  AAAI 2026</text>
+  <text x="1009" y="358" text-anchor="middle" font-size="16" font-weight="800" fill="#191919">UniHR</text>
+  <text x="1009" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#262626">HiDR lossless (giữ nguyên h, r, t)</text>
+  <text x="1009" y="404" text-anchor="middle" font-size="12.5" font-weight="600" fill="#262626">+ HiSL (Intra-fact + Inter-fact)</text>
+  <text x="1009" y="426" text-anchor="middle" font-size="11" font-weight="700" fill="#D95F02">HKG + TKG + Nested KG + HTKG</text>
+
+  <!-- Arrow GRAN -> UniHR cleanly routed in wide gutter x=726..826 -->
+  <path d="M 710,266 L 766.0,266.0 Q 776.0,266.0 776.0,276.0 L 776.0,340.0 Q 776.0,350.0 786.0,350.0 L 860,350" fill="none" stroke="#D95F02" stroke-width="2.6" marker-end="url(#arrOrange)"/>
+  <rect x="734" y="294" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#D95F02" stroke-width="1.3"/>
+  <text x="776" y="310" text-anchor="middle" font-size="10.5" font-weight="700" fill="#D95F02">+ HiDR &amp;</text>
+  <text x="776" y="324" text-anchor="middle" font-size="10.5" font-weight="700" fill="#D95F02">Intra / Inter</text>
+
+  <!-- Dashed route from StarE underneath Trục 1 cards into UniHR -->
+  <path d="M 469,312 L 469.0,394.0 Q 469.0,404.0 479.0,404.0 L 860,404" fill="none" stroke="#5A6772" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arrSlate)"/>
+  <rect x="506" y="388" width="212" height="28" rx="7" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.2"/>
+  <text x="612" y="406" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5A6772">Kế thừa nhu cầu Inter-fact GNN</text>
+</svg>

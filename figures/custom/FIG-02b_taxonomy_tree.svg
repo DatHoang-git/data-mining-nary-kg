@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 542" width="1160" height="542" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+      <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B326B" flood-opacity="0.09"/>
+      </filter>
+      <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#5A6772"/>
+            </marker><marker id="arrNavy" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#114B9F"/>
+            </marker><marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#008080"/>
+            </marker>
+    </defs>
+  <rect x="0" y="0" width="1160" height="542" fill="#FFFFFF"/>
+
+  <!-- TOP FORMALIZATIONS BAR -->
+  <rect x="14" y="8" width="1132" height="40" rx="10" fill="#F5F7FA" stroke="#D5DCE4" stroke-width="1.4"/>
+  <text x="34" y="33" font-size="13" font-weight="700" fill="#191919">3 Dạng Hình thức hóa Nền tảng:</text>
+  <rect x="272" y="15" width="144" height="26" rx="13" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.2"/>
+  <text x="344" y="33" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5A6772">Hyperedge</text>
+  <rect x="430" y="15" width="166" height="26" rx="13" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.2"/>
+  <text x="513" y="33" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5A6772">Role-Value Pair</text>
+  <rect x="610" y="14" width="322" height="28" rx="14" fill="#114B9F"/>
+  <text x="771" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">Hyper-Relational ★ (Nền tảng 5 bài báo)</text>
+
+  <!-- TREE CONNECTORS -->
+  <path d="M 186,224 L 202.0,224.0 Q 210.0,224.0 210.0,216.0 L 210.0,110.0 Q 210.0,102.0 218.0,102.0 L 240,102" fill="none" stroke="#5A6772" stroke-width="1.8"/>
+  <path d="M 186,224 L 202.0,224.0 Q 210.0,224.0 210.0,216.0 L 210.0,188.0 Q 210.0,180.0 218.0,180.0 L 240,180" fill="none" stroke="#5A6772" stroke-width="1.8"/>
+  <path d="M 186,224 L 202.0,224.0 Q 210.0,224.0 210.0,232.0 L 210.0,314.0 Q 210.0,322.0 218.0,322.0 L 236,322" fill="none" stroke="#114B9F" stroke-width="2.6"/>
+
+  <!-- ROOT NODE -->
+  <g filter="url(#softShadow)"><rect x="14" y="182" width="172" height="84" rx="12" fill="#FFFFFF"/></g>
+  <rect x="14" y="182" width="172" height="84" rx="12" fill="#EAF1FB" stroke="#114B9F" stroke-width="2.0"/>
+  <text x="100" y="213" text-anchor="middle" font-size="14" font-weight="700" fill="#0B326B">Link Prediction</text>
+  <text x="100" y="233" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0B326B">trên N-ary KG</text>
+  <text x="100" y="253" text-anchor="middle" font-size="11" font-weight="600" fill="#5A6772">Survey EMNLP 2025</text>
+
+  <!-- BRANCH 1: Spatial Mapping (§3.1) -->
+  <rect x="240" y="64" width="240" height="76" rx="10" fill="#F5F7FA" stroke="#D5DCE4" stroke-width="1.5"/>
+  <text x="360" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#191919">1. Spatial Mapping (§3.1)</text>
+  <text x="360" y="118" text-anchor="middle" font-size="11.5" fill="#5A6772">Chiếu thực thể vào không gian hình học</text>
+
+  <line x1="480" y1="102" x2="510" y2="102" stroke="#5A6772" stroke-width="1.5"/>
+  <rect x="510" y="64" width="636" height="76" rx="10" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.4"/>
+  <text x="528" y="86" font-size="12" fill="#262626"><tspan font-weight="700" fill="#191919">Euclidean:</tspan> m-TransH, RAE, RETA</text>
+  <text x="528" y="107" font-size="12" fill="#262626"><tspan font-weight="700" fill="#191919">Hyperbolic:</tspan> HYPER2, PolygonE, WPolygonE+</text>
+  <text x="528" y="128" font-size="12" fill="#262626"><tspan font-weight="700" fill="#191919">Complex:</tspan> ShrinkE, HYPERMONO</text>
+
+  <!-- BRANCH 2: Tensor Decomposition (§3.2) -->
+  <rect x="240" y="152" width="240" height="56" rx="10" fill="#F5F7FA" stroke="#D5DCE4" stroke-width="1.5"/>
+  <text x="360" y="177" text-anchor="middle" font-size="14" font-weight="700" fill="#191919">2. Tensor Decomp. (§3.2)</text>
+  <text x="360" y="196" text-anchor="middle" font-size="11.5" fill="#5A6772">Phân rã tensor bậc cao</text>
+
+  <line x1="480" y1="180" x2="510" y2="180" stroke="#5A6772" stroke-width="1.5"/>
+  <rect x="510" y="152" width="636" height="56" rx="10" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.4"/>
+  <text x="528" y="185" font-size="12.5" fill="#262626"><tspan font-weight="700" fill="#191919">High-order Tensor:</tspan> HSimplE, HypE, GETD, S2S</text>
+
+  <!-- BRANCH 3: Neural Networks (§3.3 - Highlighted Container) -->
+  <g filter="url(#softShadow)"><rect x="236" y="220" width="910" height="232" rx="13" fill="#FFFFFF"/></g>
+  <rect x="236" y="220" width="910" height="232" rx="13" fill="#F8FBFF" stroke="#114B9F" stroke-width="2.2"/>
+  <rect x="248" y="232" width="186" height="208" rx="10" fill="#114B9F"/>
+  <text x="341" y="324" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF">3. Neural</text>
+  <text x="341" y="346" text-anchor="middle" font-size="15.5" font-weight="700" fill="#FFFFFF">Networks (§3.3)</text>
+  <text x="341" y="370" text-anchor="middle" font-size="11.5" fill="#CFE2FF">Trọng tâm nghiên cứu</text>
+
+  <!-- Connectors from Neural box to 5 sub-rows -->
+  <path d="M 434,336 L 447.0,336.0 Q 452.0,336.0 452.0,331.0 L 452.0,254.0 Q 452.0,249.0 457.0,249.0 L 470,249" fill="none" stroke="#114B9F" stroke-width="1.7"/>
+  <path d="M 434,336 L 447.0,336.0 Q 452.0,336.0 452.0,331.0 L 452.0,294.0 Q 452.0,289.0 457.0,289.0 L 470,289" fill="none" stroke="#114B9F" stroke-width="1.7"/>
+  <path d="M 434,336 L 448.5,336.0 Q 452.0,336.0 452.0,332.5 L 452.0,332.5 Q 452.0,329.0 455.5,329.0 L 470,329" fill="none" stroke="#114B9F" stroke-width="1.7"/>
+  <path d="M 434,336 L 447.0,336.0 Q 452.0,336.0 452.0,341.0 L 452.0,364.0 Q 452.0,369.0 457.0,369.0 L 470,369" fill="none" stroke="#114B9F" stroke-width="1.7"/>
+  <path d="M 434,336 L 447.0,336.0 Q 452.0,336.0 452.0,341.0 L 452.0,410.0 Q 452.0,415.0 457.0,415.0 L 470,415" fill="none" stroke="#008080" stroke-width="2.0"/>
+
+  <!-- Row 1: FCN -->
+  <rect x="470" y="232" width="662" height="34" rx="8" fill="#FFFFFF" stroke="#D5DCE4" stroke-width="1.2"/>
+  <text x="486" y="254" font-size="12.5" font-weight="700" fill="#191919">FCN (§3.3.1):</text>
+  <text x="640" y="254" font-size="12.5" fill="#5A6772">NaLP, t-NaLP, NeuInfer</text>
+
+  <!-- Row 2: CNN -> HINGE -->
+  <rect x="470" y="272" width="662" height="34" rx="8" fill="#FFFFFF" stroke="#7DA7E0" stroke-width="1.4"/>
+  <text x="486" y="294" font-size="12.5" font-weight="700" fill="#0B326B">CNN (§3.3.2):</text>
+  <rect x="638" y="277" width="160" height="24" rx="6" fill="#114B9F"/>
+  <text x="718" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">★ HINGE (WWW 2020)</text>
+  <text x="812" y="294" font-size="12.5" fill="#5A6772">•  RAM, HyConvE, HyCubE</text>
+
+  <!-- Row 3: Transformer -> GRAN -->
+  <rect x="470" y="312" width="662" height="34" rx="8" fill="#FFFFFF" stroke="#7DA7E0" stroke-width="1.4"/>
+  <text x="486" y="334" font-size="12.5" font-weight="700" fill="#0B326B">Transformer (§3.3.3):</text>
+  <rect x="638" y="317" width="174" height="24" rx="6" fill="#114B9F"/>
+  <text x="725" y="334" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">★ GRAN (ACL-F 2021)</text>
+  <text x="826" y="334" font-size="12.5" fill="#5A6772">•  HyTransformer, HyNT, HIST</text>
+
+  <!-- Row 4: GNN General -> StarE -->
+  <rect x="470" y="352" width="662" height="34" rx="8" fill="#FFFFFF" stroke="#7DA7E0" stroke-width="1.4"/>
+  <text x="486" y="374" font-size="12.5" font-weight="700" fill="#0B326B">GNN - General (§3.3.4):</text>
+  <rect x="638" y="357" width="166" height="24" rx="6" fill="#114B9F"/>
+  <text x="721" y="374" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">★ StarE (EMNLP 2020)</text>
+  <text x="818" y="374" font-size="12.5" fill="#5A6772">•  HAHE, QUAD, HyperFormer</text>
+
+  <!-- Row 5: GNN Special -> MetaNIR -->
+  <rect x="470" y="392" width="662" height="48" rx="8" fill="#E6F5F4" stroke="#008080" stroke-width="1.5"/>
+  <text x="486" y="413" font-size="12.5" font-weight="700" fill="#008080">GNN - Special (§3.4):</text>
+  <text x="640" y="413" font-size="12.5" font-weight="700" fill="#191919">Inductive (§3.4.2): <tspan font-weight="400" fill="#5A6772">QBLP •</tspan></text>
+  <rect x="794" y="397" width="202" height="24" rx="6" fill="#008080"/>
+  <text x="895" y="414" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">★ MetaNIR (COLING 2025)</text>
+  <text x="1008" y="414" font-size="12.5" fill="#5A6772">•  HART</text>
+  <text x="640" y="433" font-size="11.5" fill="#5A6772"><tspan font-weight="700" fill="#262626">Temporal (§3.4.1):</tspan> NE-Net, HypeTKG   |   <tspan font-weight="700" fill="#262626">Few-shot (§3.4.3):</tspan> HANCL, MetaRH</text>
+
+  <!-- BOTTOM PANEL: Post-Survey UniHR -->
+  <rect x="14" y="466" width="1132" height="66" rx="12" fill="#FFF6F0" stroke="#D95F02" stroke-width="2.0" stroke-dasharray="8,5"/>
+  <rect x="28" y="479" width="194" height="40" rx="8" fill="#D95F02"/>
+  <text x="125" y="497" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">MỞ RỘNG HẬU-SURVEY</text>
+  <text x="125" y="512" text-anchor="middle" font-size="10.5" font-weight="600" fill="#FFE6D5">Chưa có trong EMNLP 2025</text>
+
+  <rect x="236" y="481" width="182" height="36" rx="9" fill="#FFFFFF" stroke="#D95F02" stroke-width="2.0"/>
+  <text x="327" y="504" text-anchor="middle" font-size="14" font-weight="800" fill="#D95F02">★ UniHR (AAAI 2026)</text>
+
+  <text x="434" y="495" font-size="13" font-weight="700" fill="#191919">Unified Hierarchical GNN (HiSL) + Masked Transformer trên biểu diễn không mất mát HiDR</text>
+  <text x="434" y="516" font-size="12.5" fill="#262626">Thống nhất trực tiếp đa loại đồ thị: <tspan font-weight="700" fill="#D95F02">HKG + TKG + Nested KG + HTKG</tspan></text>
+</svg>
