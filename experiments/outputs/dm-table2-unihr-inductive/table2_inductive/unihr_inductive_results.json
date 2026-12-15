@@ -1,0 +1,1252 @@
+{
+  "env": {
+    "torch_version": "2.11.0+cu130",
+    "numpy_version": "2.1.3",
+    "device": "cuda:0",
+    "gpu_name": "Tesla T4"
+  },
+  "cli_args": {
+    "datasets": [
+      "JF-Ext",
+      "Wiki-Ext",
+      "WD-Ext"
+    ],
+    "data_dir": "/kaggle/input/datasets/dathoang2006/dm-nary-kg-data/metanir",
+    "data_num": "_0",
+    "output_dir": "/kaggle/working/table2_inductive",
+    "hidden_dim": 200,
+    "global_layers": 2,
+    "global_heads": 4,
+    "global_dropout": 0.1,
+    "global_activation": "elu",
+    "local_layers": 2,
+    "local_heads": 4,
+    "local_dropout": 0.1,
+    "decoder_activation": "gelu",
+    "no_global": false,
+    "no_edge": false,
+    "no_node": false,
+    "epochs": 200,
+    "batch_size": 512,
+    "eval_batch_size": 512,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_proportion": 0.1,
+    "grad_clip": 1.0,
+    "entity_soft": 0.2,
+    "relation_soft": 0.1,
+    "hyperedge_dropout": 0.1,
+    "init_mask_rate": 0.3,
+    "u_redu": false,
+    "eval_every": 10,
+    "patience": 6,
+    "num_sample_cand": 50,
+    "eval_times": 5,
+    "seed": 42,
+    "device": "auto",
+    "run_gran_sanity": true,
+    "gran_dim": 128,
+    "gran_layers": 2,
+    "gran_epochs": 100,
+    "gran_lr": 0.0001,
+    "gran_init_mask_rate": 0.0,
+    "smoke_test": false,
+    "use_global": true,
+    "use_edge": true,
+    "use_node": true
+  },
+  "results": {
+    "JF-Ext": {
+      "dataset": "JF-Ext",
+      "mode": "unihr",
+      "pkl_path": "/kaggle/input/dm-nary-kg-data/metanir/JF-Ext/test_data_0.pkl",
+      "dataset_stats": {
+        "num_ent": 3932,
+        "num_rel": 504,
+        "train_ents": 618,
+        "train_rels": 92,
+        "train_facts": 3305,
+        "train_instances": 14059,
+        "valid_support": 2304,
+        "valid_query_inductive": 449,
+        "test_support": 2708,
+        "test_query_inductive": 650,
+        "test_query_uent": 416,
+        "test_query_urel": 0,
+        "test_query_uboth": 234,
+        "test_arity2": 526,
+        "test_arity3plus": 124,
+        "graph_build_sec": 0.63
+      },
+      "hyperparams": {
+        "hidden_dim": 200,
+        "global_layers": 2,
+        "global_heads": 4,
+        "local_layers": 2,
+        "local_heads": 4,
+        "use_global": true,
+        "use_edge": true,
+        "use_node": true,
+        "lr": 0.0005,
+        "batch_size": 512,
+        "epochs_configured": 200,
+        "epochs_ran": 80,
+        "init_mask_rate": 0.3,
+        "entity_soft": 0.2,
+        "relation_soft": 0.1,
+        "hyperedge_dropout": 0.1,
+        "num_sample_cand": 50,
+        "eval_times": 5,
+        "u_redu": false,
+        "seed": 42
+      },
+      "efficiency": {
+        "params": {
+          "total": 3267104,
+          "feature_init": 930400,
+          "global_encoder": 684004,
+          "decoder": 1652700
+        },
+        "sec_per_epoch": 2.8653,
+        "total_train_sec": 233.87,
+        "test_eval_sec": 1.26,
+        "peak_vram_gb": 0.9687
+      },
+      "best_epoch": 20,
+      "best_valid_total_mrr_50cand": 67.05,
+      "best_checkpoint": "/kaggle/working/table2_inductive/checkpoints/JF-Ext_unihr_best.pt",
+      "test_50cand": {
+        "total": {
+          "count": 11010,
+          "mr": 8.9736,
+          "mrr": 64.39,
+          "hits1": 56.55,
+          "hits3": 68.64,
+          "hits5": 73.15,
+          "hits10": 78.47
+        },
+        "entity": {
+          "count": 7130,
+          "mr": 12.3418,
+          "mrr": 54.63,
+          "hits1": 45.18,
+          "hits3": 60.74,
+          "hits5": 65.74,
+          "hits10": 69.45
+        },
+        "relation": {
+          "count": 3880,
+          "mr": 2.7841,
+          "mrr": 82.33,
+          "hits1": 77.45,
+          "hits3": 83.14,
+          "hits5": 86.78,
+          "hits10": 95.03
+        },
+        "uent_ent": {
+          "count": 4780,
+          "mr": 8.4312,
+          "mrr": 64.11,
+          "hits1": 56.03,
+          "hits3": 68.47,
+          "hits5": 74.06,
+          "hits10": 78.43
+        },
+        "uent_rel": {
+          "count": 2700,
+          "mr": 3.3059,
+          "mrr": 78.88,
+          "hits1": 73.93,
+          "hits3": 79.11,
+          "hits5": 82.3,
+          "hits10": 93.04
+        },
+        "urel_ent": {
+          "count": 0,
+          "mr": 0.0,
+          "mrr": 0.0,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.0
+        },
+        "urel_rel": {
+          "count": 0,
+          "mr": 0.0,
+          "mrr": 0.0,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.0
+        },
+        "uboth_ent": {
+          "count": 2350,
+          "mr": 20.2962,
+          "mrr": 35.35,
+          "hits1": 23.11,
+          "hits3": 45.02,
+          "hits5": 48.81,
+          "hits10": 51.19
+        },
+        "uboth_rel": {
+          "count": 1180,
+          "mr": 1.5903,
+          "mrr": 90.23,
+          "hits1": 85.51,
+          "hits3": 92.37,
+          "hits5": 97.03,
+          "hits10": 99.58
+        },
+        "arity2_ent": {
+          "count": 5260,
+          "mr": 14.8857,
+          "mrr": 48.86,
+          "hits1": 39.05,
+          "hits3": 55.63,
+          "hits5": 59.43,
+          "hits10": 62.55
+        },
+        "arity2_rel": {
+          "count": 2630,
+          "mr": 3.085,
+          "mrr": 79.73,
+          "hits1": 74.83,
+          "hits3": 79.43,
+          "hits5": 83.92,
+          "hits10": 94.56
+        },
+        "arity3plus_ent": {
+          "count": 1870,
+          "mr": 5.1861,
+          "mrr": 70.87,
+          "hits1": 62.41,
+          "hits3": 75.13,
+          "hits5": 83.48,
+          "hits10": 88.88
+        },
+        "arity3plus_rel": {
+          "count": 1250,
+          "mr": 2.1512,
+          "mrr": 87.8,
+          "hits1": 82.96,
+          "hits3": 90.96,
+          "hits5": 92.8,
+          "hits10": 96.0
+        }
+      },
+      "test_full_vocab": {
+        "total": {
+          "count": 2202,
+          "mr": 591.6891,
+          "mrr": 35.8,
+          "hits1": 29.47,
+          "hits3": 38.51,
+          "hits5": 43.78,
+          "hits10": 47.09
+        },
+        "entity": {
+          "count": 1426,
+          "mr": 903.3552,
+          "mrr": 17.27,
+          "hits1": 10.66,
+          "hits3": 21.11,
+          "hits5": 24.33,
+          "hits10": 29.17
+        },
+        "relation": {
+          "count": 776,
+          "mr": 18.9626,
+          "mrr": 69.86,
+          "hits1": 64.05,
+          "hits3": 70.49,
+          "hits5": 79.51,
+          "hits10": 80.03
+        },
+        "uent_ent": {
+          "count": 956,
+          "mr": 596.6208,
+          "mrr": 25.26,
+          "hits1": 15.9,
+          "hits3": 31.49,
+          "hits5": 36.3,
+          "hits10": 43.31
+        },
+        "uent_rel": {
+          "count": 540,
+          "mr": 24.2259,
+          "mrr": 66.3,
+          "hits1": 61.85,
+          "hits3": 63.89,
+          "hits5": 76.48,
+          "hits10": 76.85
+        },
+        "urel_ent": {
+          "count": 0,
+          "mr": 0.0,
+          "mrr": 0.0,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.0
+        },
+        "urel_rel": {
+          "count": 0,
+          "mr": 0.0,
+          "mrr": 0.0,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.0
+        },
+        "uboth_ent": {
+          "count": 470,
+          "mr": 1527.266,
+          "mrr": 1.03,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.43
+        },
+        "uboth_rel": {
+          "count": 236,
+          "mr": 6.9195,
+          "mrr": 78.01,
+          "hits1": 69.07,
+          "hits3": 85.59,
+          "hits5": 86.44,
+          "hits10": 87.29
+        },
+        "arity2_ent": {
+          "count": 1052,
+          "mr": 1104.2414,
+          "mrr": 11.77,
+          "hits1": 7.13,
+          "hits3": 13.59,
+          "hits5": 16.35,
+          "hits10": 20.63
+        },
+        "arity2_rel": {
+          "count": 526,
+          "mr": 21.9011,
+          "mrr": 70.23,
+          "hits1": 65.02,
+          "hits3": 74.33,
+          "hits5": 75.1,
+          "hits10": 75.67
+        },
+        "arity3plus_ent": {
+          "count": 374,
+          "mr": 338.2955,
+          "mrr": 32.75,
+          "hits1": 20.59,
+          "hits3": 42.25,
+          "hits5": 46.79,
+          "hits10": 53.21
+        },
+        "arity3plus_rel": {
+          "count": 250,
+          "mr": 12.78,
+          "mrr": 69.07,
+          "hits1": 62.0,
+          "hits3": 62.4,
+          "hits5": 88.8,
+          "hits10": 89.2
+        }
+      }
+    },
+    "Wiki-Ext": {
+      "dataset": "Wiki-Ext",
+      "mode": "unihr",
+      "pkl_path": "/kaggle/input/dm-nary-kg-data/metanir/Wiki-Ext/test_data_0.pkl",
+      "dataset_stats": {
+        "num_ent": 3674,
+        "num_rel": 198,
+        "train_ents": 835,
+        "train_rels": 91,
+        "train_facts": 3905,
+        "train_instances": 11877,
+        "valid_support": 1906,
+        "valid_query_inductive": 954,
+        "test_support": 2974,
+        "test_query_inductive": 886,
+        "test_query_uent": 777,
+        "test_query_urel": 1,
+        "test_query_uboth": 108,
+        "test_arity2": 847,
+        "test_arity3plus": 39,
+        "graph_build_sec": 0.248
+      },
+      "hyperparams": {
+        "hidden_dim": 200,
+        "global_layers": 2,
+        "global_heads": 4,
+        "local_layers": 2,
+        "local_heads": 4,
+        "use_global": true,
+        "use_edge": true,
+        "use_node": true,
+        "lr": 0.0005,
+        "batch_size": 512,
+        "epochs_configured": 200,
+        "epochs_ran": 130,
+        "init_mask_rate": 0.3,
+        "entity_soft": 0.2,
+        "relation_soft": 0.1,
+        "hyperedge_dropout": 0.1,
+        "num_sample_cand": 50,
+        "eval_times": 5,
+        "u_redu": false,
+        "seed": 42
+      },
+      "efficiency": {
+        "params": {
+          "total": 3154304,
+          "feature_init": 817600,
+          "global_encoder": 684004,
+          "decoder": 1652700
+        },
+        "sec_per_epoch": 2.484,
+        "total_train_sec": 335.01,
+        "test_eval_sec": 1.52,
+        "peak_vram_gb": 0.9749
+      },
+      "best_epoch": 70,
+      "best_valid_total_mrr_50cand": 59.97,
+      "best_checkpoint": "/kaggle/working/table2_inductive/checkpoints/Wiki-Ext_unihr_best.pt",
+      "test_50cand": {
+        "total": {
+          "count": 13730,
+          "mr": 9.2126,
+          "mrr": 58.32,
+          "hits1": 48.38,
+          "hits3": 63.55,
+          "hits5": 69.18,
+          "hits10": 76.97
+        },
+        "entity": {
+          "count": 9080,
+          "mr": 13.178,
+          "mrr": 41.87,
+          "hits1": 30.4,
+          "hits3": 46.15,
+          "hits5": 54.07,
+          "hits10": 65.54
+        },
+        "relation": {
+          "count": 4650,
+          "mr": 1.4696,
+          "mrr": 90.44,
+          "hits1": 83.51,
+          "hits3": 97.55,
+          "hits5": 98.67,
+          "hits10": 99.29
+        },
+        "uent_ent": {
+          "count": 7870,
+          "mr": 12.8166,
+          "mrr": 43.54,
+          "hits1": 32.16,
+          "hits3": 48.04,
+          "hits5": 55.87,
+          "hits10": 66.45
+        },
+        "uent_rel": {
+          "count": 3985,
+          "mr": 1.4657,
+          "mrr": 91.91,
+          "hits1": 86.22,
+          "hits3": 97.87,
+          "hits5": 98.57,
+          "hits10": 99.17
+        },
+        "urel_ent": {
+          "count": 10,
+          "mr": 20.6,
+          "mrr": 34.6,
+          "hits1": 20.0,
+          "hits3": 50.0,
+          "hits5": 50.0,
+          "hits10": 50.0
+        },
+        "urel_rel": {
+          "count": 5,
+          "mr": 1.0,
+          "mrr": 100.0,
+          "hits1": 100.0,
+          "hits3": 100.0,
+          "hits5": 100.0,
+          "hits10": 100.0
+        },
+        "uboth_ent": {
+          "count": 1200,
+          "mr": 15.4858,
+          "mrr": 30.99,
+          "hits1": 18.92,
+          "hits3": 33.67,
+          "hits5": 42.33,
+          "hits10": 59.67
+        },
+        "uboth_rel": {
+          "count": 660,
+          "mr": 1.4962,
+          "mrr": 81.5,
+          "hits1": 66.97,
+          "hits3": 95.61,
+          "hits5": 99.24,
+          "hits10": 100.0
+        },
+        "arity2_ent": {
+          "count": 8470,
+          "mr": 13.3665,
+          "mrr": 41.81,
+          "hits1": 30.37,
+          "hits3": 46.22,
+          "hits5": 53.93,
+          "hits10": 65.09
+        },
+        "arity2_rel": {
+          "count": 4235,
+          "mr": 1.4777,
+          "mrr": 90.8,
+          "hits1": 84.13,
+          "hits3": 97.71,
+          "hits5": 98.63,
+          "hits10": 99.22
+        },
+        "arity3plus_ent": {
+          "count": 610,
+          "mr": 10.5607,
+          "mrr": 42.71,
+          "hits1": 30.82,
+          "hits3": 45.08,
+          "hits5": 56.07,
+          "hits10": 71.8
+        },
+        "arity3plus_rel": {
+          "count": 415,
+          "mr": 1.3867,
+          "mrr": 86.71,
+          "hits1": 77.11,
+          "hits3": 95.9,
+          "hits5": 99.04,
+          "hits10": 100.0
+        }
+      },
+      "test_full_vocab": {
+        "total": {
+          "count": 2746,
+          "mr": 579.266,
+          "mrr": 33.54,
+          "hits1": 27.9,
+          "hits3": 35.76,
+          "hits5": 40.75,
+          "hits10": 43.7
+        },
+        "entity": {
+          "count": 1816,
+          "mr": 874.4422,
+          "mrr": 10.96,
+          "hits1": 7.87,
+          "hits3": 11.34,
+          "hits5": 13.22,
+          "hits10": 15.75
+        },
+        "relation": {
+          "count": 930,
+          "mr": 2.879,
+          "mrr": 77.63,
+          "hits1": 66.99,
+          "hits3": 83.44,
+          "hits5": 94.52,
+          "hits10": 98.28
+        },
+        "uent_ent": {
+          "count": 1574,
+          "mr": 842.918,
+          "mrr": 11.78,
+          "hits1": 8.58,
+          "hits3": 12.07,
+          "hits5": 14.23,
+          "hits10": 17.15
+        },
+        "uent_rel": {
+          "count": 797,
+          "mr": 2.8657,
+          "mrr": 81.03,
+          "hits1": 71.77,
+          "hits3": 84.32,
+          "hits5": 95.73,
+          "hits10": 98.37
+        },
+        "urel_ent": {
+          "count": 2,
+          "mr": 1432.5,
+          "mrr": 1.27,
+          "hits1": 0.0,
+          "hits3": 0.0,
+          "hits5": 0.0,
+          "hits10": 0.0
+        },
+        "urel_rel": {
+          "count": 1,
+          "mr": 1.0,
+          "mrr": 100.0,
+          "hits1": 100.0,
+          "hits3": 100.0,
+          "hits5": 100.0,
+          "hits10": 100.0
+        },
+        "uboth_ent": {
+          "count": 240,
+          "mr": 1076.5375,
+          "mrr": 5.66,
+          "hits1": 3.33,
+          "hits3": 6.67,
+          "hits5": 6.67,
+          "hits10": 6.67
+        },
+        "uboth_rel": {
+          "count": 132,
+          "mr": 2.9735,
+          "mrr": 56.93,
+          "hits1": 37.88,
+          "hits3": 78.03,
+          "hits5": 87.12,
+          "hits10": 97.73
+        },
+        "arity2_ent": {
+          "count": 1694,
+          "mr": 885.9776,
+          "mrr": 11.17,
+          "hits1": 8.15,
+          "hits3": 11.51,
+          "hits5": 13.28,
+          "hits10": 15.82
+        },
+        "arity2_rel": {
+          "count": 847,
+          "mr": 2.9109,
+          "mrr": 78.1,
+          "hits1": 67.41,
+          "hits3": 83.83,
+          "hits5": 95.16,
+          "hits10": 98.47
+        },
+        "arity3plus_ent": {
+          "count": 122,
+          "mr": 714.2705,
+          "mrr": 8.03,
+          "hits1": 4.1,
+          "hits3": 9.02,
+          "hits5": 12.3,
+          "hits10": 14.75
+        },
+        "arity3plus_rel": {
+          "count": 83,
+          "mr": 2.5542,
+          "mrr": 72.83,
+          "hits1": 62.65,
+          "hits3": 79.52,
+          "hits5": 87.95,
+          "hits10": 96.39
+        }
+      }
+    },
+    "WD-Ext": {
+      "dataset": "WD-Ext",
+      "mode": "unihr",
+      "pkl_path": "/kaggle/input/dm-nary-kg-data/metanir/WD-Ext/test_data_0.pkl",
+      "dataset_stats": {
+        "num_ent": 3154,
+        "num_rel": 453,
+        "train_ents": 1042,
+        "train_rels": 178,
+        "train_facts": 5112,
+        "train_instances": 15436,
+        "valid_support": 1580,
+        "valid_query_inductive": 588,
+        "test_support": 1802,
+        "test_query_inductive": 876,
+        "test_query_uent": 499,
+        "test_query_urel": 23,
+        "test_query_uboth": 354,
+        "test_arity2": 818,
+        "test_arity3plus": 58,
+        "graph_build_sec": 0.254
+      },
+      "hyperparams": {
+        "hidden_dim": 200,
+        "global_layers": 2,
+        "global_heads": 4,
+        "local_layers": 2,
+        "local_heads": 4,
+        "use_global": true,
+        "use_edge": true,
+        "use_node": true,
+        "lr": 0.0005,
+        "batch_size": 512,
+        "epochs_configured": 200,
+        "epochs_ran": 100,
+        "init_mask_rate": 0.3,
+        "entity_soft": 0.2,
+        "relation_soft": 0.1,
+        "hyperedge_dropout": 0.1,
+        "num_sample_cand": 50,
+        "eval_times": 5,
+        "u_redu": false,
+        "seed": 42
+      },
+      "efficiency": {
+        "params": {
+          "total": 3101304,
+          "feature_init": 764600,
+          "global_encoder": 684004,
+          "decoder": 1652700
+        },
+        "sec_per_epoch": 3.599,
+        "total_train_sec": 365.91,
+        "test_eval_sec": 1.5,
+        "peak_vram_gb": 1.1116
+      },
+      "best_epoch": 40,
+      "best_valid_total_mrr_50cand": 69.64,
+      "best_checkpoint": "/kaggle/working/table2_inductive/checkpoints/WD-Ext_unihr_best.pt",
+      "test_50cand": {
+        "total": {
+          "count": 13790,
+          "mr": 6.605,
+          "mrr": 60.12,
+          "hits1": 47.81,
+          "hits3": 67.16,
+          "hits5": 75.24,
+          "hits10": 84.22
+        },
+        "entity": {
+          "count": 9085,
+          "mr": 8.0604,
+          "mrr": 54.66,
+          "hits1": 43.32,
+          "hits3": 59.22,
+          "hits5": 67.23,
+          "hits10": 78.91
+        },
+        "relation": {
+          "count": 4705,
+          "mr": 3.7948,
+          "mrr": 70.67,
+          "hits1": 56.47,
+          "hits3": 82.51,
+          "hits5": 90.69,
+          "hits10": 94.47
+        },
+        "uent_ent": {
+          "count": 4990,
+          "mr": 5.6216,
+          "mrr": 63.49,
+          "hits1": 52.42,
+          "hits3": 68.92,
+          "hits5": 76.79,
+          "hits10": 87.09
+        },
+        "uent_rel": {
+          "count": 2495,
+          "mr": 3.1419,
+          "mrr": 80.17,
+          "hits1": 71.5,
+          "hits3": 86.57,
+          "hits5": 91.82,
+          "hits10": 94.91
+        },
+        "urel_ent": {
+          "count": 230,
+          "mr": 16.2435,
+          "mrr": 28.78,
+          "hits1": 14.78,
+          "hits3": 35.22,
+          "hits5": 45.65,
+          "hits10": 54.78
+        },
+        "urel_rel": {
+          "count": 115,
+          "mr": 13.3913,
+          "mrr": 35.97,
+          "hits1": 19.13,
+          "hits3": 42.61,
+          "hits5": 60.87,
+          "hits10": 74.78
+        },
+        "uboth_ent": {
+          "count": 3865,
+          "mr": 10.722,
+          "mrr": 44.8,
+          "hits1": 33.27,
+          "hits3": 48.12,
+          "hits5": 56.17,
+          "hits10": 69.78
+        },
+        "uboth_rel": {
+          "count": 2095,
+          "mr": 4.0456,
+          "mrr": 61.26,
+          "hits1": 40.62,
+          "hits3": 79.86,
+          "hits5": 90.98,
+          "hits10": 95.04
+        },
+        "arity2_ent": {
+          "count": 8180,
+          "mr": 8.3842,
+          "mrr": 53.76,
+          "hits1": 42.68,
+          "hits3": 57.86,
+          "hits5": 66.05,
+          "hits10": 77.85
+        },
+        "arity2_rel": {
+          "count": 4090,
+          "mr": 4.0544,
+          "mrr": 71.77,
+          "hits1": 59.07,
+          "hits3": 81.37,
+          "hits5": 89.41,
+          "hits10": 93.64
+        },
+        "arity3plus_ent": {
+          "count": 905,
+          "mr": 5.1337,
+          "mrr": 62.79,
+          "hits1": 49.17,
+          "hits3": 71.49,
+          "hits5": 77.9,
+          "hits10": 88.51
+        },
+        "arity3plus_rel": {
+          "count": 615,
+          "mr": 2.0683,
+          "mrr": 63.31,
+          "hits1": 39.19,
+          "hits3": 90.08,
+          "hits5": 99.19,
+          "hits10": 100.0
+        }
+      },
+      "test_full_vocab": {
+        "total": {
+          "count": 2758,
+          "mr": 305.4511,
+          "mrr": 26.38,
+          "hits1": 18.49,
+          "hits3": 29.04,
+          "hits5": 34.88,
+          "hits10": 41.99
+        },
+        "entity": {
+          "count": 1817,
+          "mr": 449.8682,
+          "mrr": 19.48,
+          "hits1": 12.93,
+          "hits3": 22.84,
+          "hits5": 25.37,
+          "hits10": 30.65
+        },
+        "relation": {
+          "count": 941,
+          "mr": 26.5925,
+          "mrr": 39.7,
+          "hits1": 29.22,
+          "hits3": 41.02,
+          "hits5": 53.24,
+          "hits10": 63.87
+        },
+        "uent_ent": {
+          "count": 998,
+          "mr": 295.1824,
+          "mrr": 26.72,
+          "hits1": 19.14,
+          "hits3": 30.96,
+          "hits5": 32.77,
+          "hits10": 38.28
+        },
+        "uent_rel": {
+          "count": 499,
+          "mr": 20.5691,
+          "mrr": 58.85,
+          "hits1": 50.7,
+          "hits3": 63.33,
+          "hits5": 71.94,
+          "hits10": 76.75
+        },
+        "urel_ent": {
+          "count": 46,
+          "mr": 970.8261,
+          "mrr": 4.92,
+          "hits1": 2.17,
+          "hits3": 6.52,
+          "hits5": 8.7,
+          "hits10": 8.7
+        },
+        "urel_rel": {
+          "count": 23,
+          "mr": 113.9565,
+          "mrr": 9.18,
+          "hits1": 0.0,
+          "hits3": 8.7,
+          "hits5": 26.09,
+          "hits10": 26.09
+        },
+        "uboth_ent": {
+          "count": 773,
+          "mr": 618.5776,
+          "mrr": 11.0,
+          "hits1": 5.56,
+          "hits3": 13.32,
+          "hits5": 16.82,
+          "hits10": 22.12
+        },
+        "uboth_rel": {
+          "count": 419,
+          "mr": 28.9702,
+          "mrr": 18.57,
+          "hits1": 5.25,
+          "hits3": 16.23,
+          "hits5": 32.46,
+          "hits10": 50.6
+        },
+        "arity2_ent": {
+          "count": 1636,
+          "mr": 470.397,
+          "mrr": 20.91,
+          "hits1": 14.36,
+          "hits3": 24.94,
+          "hits5": 26.89,
+          "hits10": 31.23
+        },
+        "arity2_rel": {
+          "count": 818,
+          "mr": 28.893,
+          "mrr": 43.59,
+          "hits1": 33.13,
+          "hits3": 45.97,
+          "hits5": 59.78,
+          "hits10": 66.01
+        },
+        "arity3plus_ent": {
+          "count": 181,
+          "mr": 264.3149,
+          "mrr": 6.57,
+          "hits1": 0.0,
+          "hits3": 3.87,
+          "hits5": 11.6,
+          "hits10": 25.41
+        },
+        "arity3plus_rel": {
+          "count": 123,
+          "mr": 11.2927,
+          "mrr": 13.88,
+          "hits1": 3.25,
+          "hits3": 8.13,
+          "hits5": 9.76,
+          "hits10": 49.59
+        }
+      }
+    }
+  },
+  "gran_sanity_WD-Ext": {
+    "dataset": "WD-Ext",
+    "mode": "gran",
+    "pkl_path": "/kaggle/input/dm-nary-kg-data/metanir/WD-Ext/test_data_0.pkl",
+    "dataset_stats": {
+      "num_ent": 3154,
+      "num_rel": 453,
+      "train_ents": 1042,
+      "train_rels": 178,
+      "train_facts": 5112,
+      "train_instances": 15436,
+      "valid_support": 1580,
+      "valid_query_inductive": 588,
+      "test_support": 1802,
+      "test_query_inductive": 876,
+      "test_query_uent": 499,
+      "test_query_urel": 23,
+      "test_query_uboth": 354,
+      "test_arity2": 818,
+      "test_arity3plus": 58,
+      "graph_build_sec": 0.27
+    },
+    "hyperparams": {
+      "hidden_dim": 128,
+      "global_layers": 0,
+      "global_heads": 0,
+      "local_layers": 2,
+      "local_heads": 4,
+      "use_global": false,
+      "use_edge": true,
+      "use_node": false,
+      "lr": 0.0001,
+      "batch_size": 512,
+      "epochs_configured": 100,
+      "epochs_ran": 70,
+      "init_mask_rate": 0.0,
+      "entity_soft": 0.8,
+      "relation_soft": 0.8,
+      "hyperedge_dropout": 0.0,
+      "num_sample_cand": 50,
+      "eval_times": 5,
+      "u_redu": false,
+      "seed": 42
+    },
+    "efficiency": {
+      "params": {
+        "total": 696384,
+        "feature_init": 480128,
+        "global_encoder": 0,
+        "decoder": 216256
+      },
+      "sec_per_epoch": 0.5021,
+      "total_train_sec": 39.11,
+      "test_eval_sec": 1.48,
+      "peak_vram_gb": 0.1651
+    },
+    "best_epoch": 10,
+    "best_valid_total_mrr_50cand": 37.64,
+    "best_checkpoint": "/kaggle/working/table2_inductive/checkpoints/WD-Ext_gran_best.pt",
+    "test_50cand": {
+      "total": {
+        "count": 13790,
+        "mr": 18.386,
+        "mrr": 35.97,
+        "hits1": 28.24,
+        "hits3": 36.5,
+        "hits5": 41.78,
+        "hits10": 51.88
+      },
+      "entity": {
+        "count": 9085,
+        "mr": 17.2893,
+        "mrr": 34.69,
+        "hits1": 26.16,
+        "hits3": 34.73,
+        "hits5": 41.43,
+        "hits10": 54.58
+      },
+      "relation": {
+        "count": 4705,
+        "mr": 20.5038,
+        "mrr": 38.46,
+        "hits1": 32.24,
+        "hits3": 39.94,
+        "hits5": 42.44,
+        "hits10": 46.65
+      },
+      "uent_ent": {
+        "count": 4990,
+        "mr": 15.6599,
+        "mrr": 35.37,
+        "hits1": 26.09,
+        "hits3": 35.03,
+        "hits5": 42.97,
+        "hits10": 59.1
+      },
+      "uent_rel": {
+        "count": 2495,
+        "mr": 7.8826,
+        "mrr": 62.38,
+        "hits1": 55.71,
+        "hits3": 64.17,
+        "hits5": 68.18,
+        "hits10": 75.15
+      },
+      "urel_ent": {
+        "count": 230,
+        "mr": 20.287,
+        "mrr": 42.38,
+        "hits1": 36.96,
+        "hits3": 43.91,
+        "hits5": 45.22,
+        "hits10": 51.3
+      },
+      "urel_rel": {
+        "count": 115,
+        "mr": 39.9478,
+        "mrr": 3.64,
+        "hits1": 0.0,
+        "hits3": 0.87,
+        "hits5": 4.35,
+        "hits10": 6.09
+      },
+      "uboth_ent": {
+        "count": 3865,
+        "mr": 19.2145,
+        "mrr": 33.35,
+        "hits1": 25.61,
+        "hits3": 33.79,
+        "hits5": 39.22,
+        "hits10": 48.95
+      },
+      "uboth_rel": {
+        "count": 2095,
+        "mr": 34.4675,
+        "mrr": 11.88,
+        "hits1": 6.06,
+        "hits3": 13.22,
+        "hits5": 13.89,
+        "hits10": 14.94
+      },
+      "arity2_ent": {
+        "count": 8180,
+        "mr": 17.0432,
+        "mrr": 36.35,
+        "hits1": 28.29,
+        "hits3": 35.92,
+        "hits5": 42.25,
+        "hits10": 55.89
+      },
+      "arity2_rel": {
+        "count": 4090,
+        "mr": 20.9705,
+        "mrr": 39.11,
+        "hits1": 33.99,
+        "hits3": 39.17,
+        "hits5": 41.71,
+        "hits10": 46.31
+      },
+      "arity3plus_ent": {
+        "count": 905,
+        "mr": 19.5133,
+        "mrr": 19.69,
+        "hits1": 6.96,
+        "hits3": 23.98,
+        "hits5": 34.03,
+        "hits10": 42.76
+      },
+      "arity3plus_rel": {
+        "count": 615,
+        "mr": 17.4,
+        "mrr": 34.15,
+        "hits1": 20.65,
+        "hits3": 45.04,
+        "hits5": 47.32,
+        "hits10": 48.94
+      }
+    },
+    "test_full_vocab": {
+      "total": {
+        "count": 2758,
+        "mr": 745.2132,
+        "mrr": 18.94,
+        "hits1": 14.83,
+        "hits3": 20.45,
+        "hits5": 22.44,
+        "hits10": 26.36
+      },
+      "entity": {
+        "count": 1817,
+        "mr": 1037.9967,
+        "mrr": 14.37,
+        "hits1": 10.13,
+        "hits3": 16.29,
+        "hits5": 18.99,
+        "hits10": 21.3
+      },
+      "relation": {
+        "count": 941,
+        "mr": 179.8704,
+        "mrr": 27.78,
+        "hits1": 23.91,
+        "hits3": 28.48,
+        "hits5": 29.12,
+        "hits10": 36.13
+      },
+      "uent_ent": {
+        "count": 998,
+        "mr": 930.4133,
+        "mrr": 15.49,
+        "hits1": 12.32,
+        "hits3": 15.93,
+        "hits5": 19.64,
+        "hits10": 22.04
+      },
+      "uent_rel": {
+        "count": 499,
+        "mr": 63.8858,
+        "mrr": 50.43,
+        "hits1": 45.09,
+        "hits3": 53.11,
+        "hits5": 54.31,
+        "hits10": 58.32
+      },
+      "urel_ent": {
+        "count": 46,
+        "mr": 1241.3696,
+        "mrr": 12.69,
+        "hits1": 2.17,
+        "hits3": 17.39,
+        "hits5": 28.26,
+        "hits10": 30.43
+      },
+      "urel_rel": {
+        "count": 23,
+        "mr": 358.2391,
+        "mrr": 0.39,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      },
+      "uboth_ent": {
+        "count": 773,
+        "mr": 1164.7924,
+        "mrr": 13.02,
+        "hits1": 7.76,
+        "hits3": 16.69,
+        "hits5": 17.59,
+        "hits10": 19.79
+      },
+      "uboth_rel": {
+        "count": 419,
+        "mr": 308.2088,
+        "mrr": 2.31,
+        "hits1": 0.0,
+        "hits3": 0.72,
+        "hits5": 0.72,
+        "hits10": 11.69
+      },
+      "arity2_ent": {
+        "count": 1636,
+        "mr": 1021.4777,
+        "mrr": 15.89,
+        "hits1": 11.25,
+        "hits3": 18.09,
+        "hits5": 20.97,
+        "hits10": 23.53
+      },
+      "arity2_rel": {
+        "count": 818,
+        "mr": 184.0636,
+        "mrr": 30.88,
+        "hits1": 27.51,
+        "hits3": 32.4,
+        "hits5": 33.13,
+        "hits10": 35.57
+      },
+      "arity3plus_ent": {
+        "count": 181,
+        "mr": 1187.3066,
+        "mrr": 0.59,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 1.1,
+        "hits10": 1.1
+      },
+      "arity3plus_rel": {
+        "count": 123,
+        "mr": 151.9837,
+        "mrr": 7.16,
+        "hits1": 0.0,
+        "hits3": 2.44,
+        "hits5": 2.44,
+        "hits10": 39.84
+      }
+    }
+  }
+}

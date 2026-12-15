@@ -16,3 +16,12 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Cloned upstream repos & heavy checkpoints
+experiments/repos/
+experiments/kaggle_dataset_pkg/
+experiments/data/
+*.pt
+*.pth
+*.ckpt
+*.bin

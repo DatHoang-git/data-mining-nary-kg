@@ -1,0 +1,21 @@
+{
+  "id": "dathoang2006/dm-part2a-smoke-cpu",
+  "title": "dm-part2a-smoke-cpu",
+  "code_file": "dm-part2a-smoke-cpu.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [],
+  "dataset_sources": [
+    "dathoang2006/dm-nary-kg-data"
+  ],
+  "kernel_sources": [
+    "dathoang2006/dm-table1-unihr-wd50k100",
+    "dathoang2006/dm-table1-gran-wd50k100"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}

@@ -1,0 +1,355 @@
+{
+  "model": "UniHR",
+  "dataset": "wd50k_100",
+  "use_global": true,
+  "num_params": 5217875,
+  "sec_per_epoch": 0.682,
+  "total_train_sec": 1.36,
+  "test_eval_sec": 0.04,
+  "peak_vram_gb": 0.388,
+  "best_valid_epoch": 2,
+  "best_valid_mrr": 0.002800266500730097,
+  "valid_history": [
+    {
+      "epoch": 1,
+      "strict_full_ht_mrr": 0.0012674965110451848,
+      "strict_full_entity_mrr": 0.0012100656100335482,
+      "strict_ent_pos_ht_mrr": 0.0018754770201769068,
+      "eval_sec": 0.04
+    },
+    {
+      "epoch": 2,
+      "strict_full_ht_mrr": 0.002800266500730097,
+      "strict_full_entity_mrr": 0.0020686673715649617,
+      "strict_ent_pos_ht_mrr": 0.0040788167799481155,
+      "eval_sec": 0.04
+    }
+  ],
+  "test_metrics": {
+    "strict_full": {
+      "ht": {
+        "count": 64,
+        "mr": 8413.328125,
+        "mrr": 0.0017851580764242179,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.015625
+      },
+      "entity": {
+        "count": 110,
+        "mr": 7979.345454545454,
+        "mrr": 0.001407579397527221,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.00909090909090909
+      },
+      "relation": {
+        "count": 78,
+        "mr": 14.564102564102564,
+        "mrr": 0.3592114102979899,
+        "hits1": 0.20512820512820512,
+        "hits3": 0.4230769230769231,
+        "hits5": 0.4358974358974359,
+        "hits10": 0.5769230769230769
+      },
+      "r": {
+        "count": 32,
+        "mr": 21.21875,
+        "mrr": 0.09696478179922813,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.03125,
+        "hits10": 0.25
+      },
+      "n-v": {
+        "count": 46,
+        "mr": 7375.54347826087,
+        "mrr": 0.0008822525399313987,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      },
+      "n-a": {
+        "count": 46,
+        "mr": 9.934782608695652,
+        "mrr": 0.5416438475145199,
+        "hits1": 0.34782608695652173,
+        "hits3": 0.717391304347826,
+        "hits5": 0.717391304347826,
+        "hits10": 0.8043478260869565
+      },
+      "head": {
+        "count": 32,
+        "mr": 8073.03125,
+        "mrr": 0.0033438787520942573,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.03125
+      },
+      "tail": {
+        "count": 32,
+        "mr": 8753.625,
+        "mrr": 0.0002264374007541789,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      }
+    },
+    "strict_ent_pos": {
+      "ht": {
+        "count": 64,
+        "mr": 4853.921875,
+        "mrr": 0.002335806639558051,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.015625
+      },
+      "head": {
+        "count": 32,
+        "mr": 4657.53125,
+        "mrr": 0.004282843561742322,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.03125
+      },
+      "tail": {
+        "count": 32,
+        "mr": 5050.3125,
+        "mrr": 0.0003887697173737787,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      }
+    },
+    "relaxed_full": {
+      "ht": {
+        "count": 64,
+        "mr": 8391.421875,
+        "mrr": 0.0017861084902103623,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.015625
+      },
+      "head": {
+        "count": 32,
+        "mr": 8038.0,
+        "mrr": 0.00334560350364701,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.03125
+      },
+      "tail": {
+        "count": 32,
+        "mr": 8744.84375,
+        "mrr": 0.00022661347677371544,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      }
+    },
+    "relaxed_ent_pos": {
+      "ht": {
+        "count": 64,
+        "mr": 4832.015625,
+        "mrr": 0.00233862078216857,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.015625
+      },
+      "head": {
+        "count": 32,
+        "mr": 4622.5,
+        "mrr": 0.004287941758628748,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.03125
+      },
+      "tail": {
+        "count": 32,
+        "mr": 5041.53125,
+        "mrr": 0.0003892998057083914,
+        "hits1": 0.0,
+        "hits3": 0.0,
+        "hits5": 0.0,
+        "hits10": 0.0
+      }
+    },
+    "per_arity": {
+      "strict_full": {
+        "arity_3": {
+          "ht": {
+            "count": 36,
+            "mr": 8810.555555555555,
+            "mrr": 0.0029472247960490483,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.027777777777777776
+          },
+          "entity": {
+            "count": 54,
+            "mr": 8534.425925925925,
+            "mrr": 0.002028172511641845,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.018518518518518517
+          }
+        },
+        "arity_4": {
+          "ht": {
+            "count": 28,
+            "mr": 7902.607142857143,
+            "mrr": 0.0002910722940494363,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.0
+          },
+          "entity": {
+            "count": 56,
+            "mr": 7444.089285714285,
+            "mrr": 0.0008091503232024044,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.0
+          }
+        },
+        "arity_5plus": {
+          "ht": {
+            "count": 0,
+            "mr": null,
+            "mrr": null,
+            "hits1": null,
+            "hits3": null,
+            "hits5": null,
+            "hits10": null
+          },
+          "entity": {
+            "count": 0,
+            "mr": null,
+            "mrr": null,
+            "hits1": null,
+            "hits3": null,
+            "hits5": null,
+            "hits10": null
+          }
+        }
+      },
+      "strict_ent_pos": {
+        "arity_3": {
+          "ht": {
+            "count": 36,
+            "mr": 5083.444444444444,
+            "mrr": 0.0037650638832666928,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.027777777777777776
+          },
+          "entity": {
+            "count": 54,
+            "mr": 6049.685185185185,
+            "mrr": 0.0025733985697869413,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.018518518518518517
+          }
+        },
+        "arity_4": {
+          "ht": {
+            "count": 28,
+            "mr": 4558.821428571428,
+            "mrr": 0.0004981901833612239,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.0
+          },
+          "entity": {
+            "count": 56,
+            "mr": 5772.196428571428,
+            "mrr": 0.0009127092678582981,
+            "hits1": 0.0,
+            "hits3": 0.0,
+            "hits5": 0.0,
+            "hits10": 0.0
+          }
+        },
+        "arity_5plus": {
+          "ht": {
+            "count": 0,
+            "mr": null,
+            "mrr": null,
+            "hits1": null,
+            "hits3": null,
+            "hits5": null,
+            "hits10": null
+          },
+          "entity": {
+            "count": 0,
+            "mr": null,
+            "mrr": null,
+            "hits1": null,
+            "hits3": null,
+            "hits5": null,
+            "hits10": null
+          }
+        }
+      }
+    },
+    "eval_meta": {
+      "num_queries": 188,
+      "num_so_entities": 10874,
+      "num_non_so_entities_masked": 7917
+    }
+  },
+  "config": {
+    "data_dir": "/kaggle/input/datasets/dathoang2006/dm-nary-kg-data/wd50k_100",
+    "output_dir": "/kaggle/working/smoke_out",
+    "max_arity": 24,
+    "max_seq_len": 47,
+    "hidden_dim": 200,
+    "global_layers": 2,
+    "global_heads": 4,
+    "global_dropout": 0.1,
+    "global_activation": "elu",
+    "local_layers": 2,
+    "local_heads": 4,
+    "local_dropout": 0.1,
+    "decoder_activation": "gelu",
+    "ffn_mult": 2,
+    "use_global": true,
+    "hyperedge_dropout": 0.1,
+    "batch_size": 64,
+    "eval_batch_size": 64,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_proportion": 0.1,
+    "entity_soft": 0.2,
+    "relation_soft": 0.1,
+    "epochs": 2,
+    "eval_every": 1,
+    "num_workers": 0,
+    "seed": 42,
+    "device": "auto",
+    "results_filename": "unihr_wd50k100_results.json",
+    "ckpt_filename": "best_unihr_wd50k100.pt",
+    "smoke_test": true
+  }
+}

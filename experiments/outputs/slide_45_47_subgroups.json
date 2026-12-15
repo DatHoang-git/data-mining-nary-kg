@@ -1,0 +1,330 @@
+{
+  "source": "CPU, PyTorch 2.6.0, NumPy 2.5.4. No retraining. Saved validation checkpoints, seed 42.",
+  "checkpoint_sha256": {
+    "best_unihr_local_wd50k100.pt": "fd88ef754332efd5dcb0daf7d07c1257cf0d3121bdf4dc23649cc4cec045ef84",
+    "best_unihr_wd50k100.pt": "3525e623f0785d1c1acd6043092d4613d50a0d52eed41d2029facb789ddf8a0b",
+    "Wiki-Ext_unihr_best.pt": "851f77bb4e02281ae94c520da001e49d24fedb76551fc91b5c57febdd2e9c06c",
+    "WD-Ext_unihr_best.pt": "1622c4236de9d86577489f9d25dedd8948a618caa07a17fa7f0860aa06c5039e",
+    "JF-Ext_unihr_best.pt": "9f7c8598daeb676fc7b37d529422b97963414d6b34c57070e5be4da6b9d6b0cc",
+    "JF-Ext_unihr_local_only_best.pt": "91260f702ad059391f660b92871e32c92ef95e77e538997de502441a2d1d08db",
+    "WD-Ext_unihr_local_only_best.pt": "5fe518ce9499d499c670971770161ba6b8349b127b75f844d6090ec0a0922683",
+    "Wiki-Ext_unihr_local_only_best.pt": "0d033646fe8bbd8f0cd574f8701ce616e7f3293c484d93024a4c050c15407626"
+  },
+  "slide45": {
+    "method": "run_part2a_transductive.evaluate_so_condition on wd50k_100 test, batch size 128. MRR in [0,1]. strict uses original qualifier context, relaxed uses triple-only positives. Count known answers after Drop-All from all.json by (s,r) or (r,o). unique/multi partition by number of answers (1 vs >1), extra/same by whether dropping qualifiers adds answers vs original context. Both partitions count S/O positions, not unique facts.",
+    "cpu_replay": {
+      "full": {
+        "orig": {
+          "all": {
+            "n": 10594,
+            "strict": 0.6335955927353241,
+            "relaxed": 0.6562522051317178
+          },
+          "unique": {
+            "n": 1307,
+            "strict": 0.7047465231244062,
+            "relaxed": 0.7047465231244062
+          },
+          "multi": {
+            "n": 9287,
+            "strict": 0.6235822120937251,
+            "relaxed": 0.649427388332273
+          },
+          "extra": {
+            "n": 8635,
+            "strict": 0.6386254654383714,
+            "relaxed": 0.6664221245845665
+          },
+          "same": {
+            "n": 1959,
+            "strict": 0.6114246122397582,
+            "relaxed": 0.6114246122397582
+          }
+        },
+        "drop_all_qual": {
+          "all": {
+            "n": 10594,
+            "strict": 0.08172165061546295,
+            "relaxed": 0.09862554908550822
+          },
+          "unique": {
+            "n": 1307,
+            "strict": 0.21299746706893832,
+            "relaxed": 0.21299746706893832
+          },
+          "multi": {
+            "n": 9287,
+            "strict": 0.06324663262206441,
+            "relaxed": 0.08252949042239384
+          },
+          "extra": {
+            "n": 8635,
+            "strict": 0.057139696805511,
+            "relaxed": 0.07787853877327702
+          },
+          "same": {
+            "n": 1959,
+            "strict": 0.19007548989516437,
+            "relaxed": 0.19007548989516437
+          }
+        }
+      },
+      "local": {
+        "orig": {
+          "all": {
+            "n": 10594,
+            "strict": 0.6101315622412621,
+            "relaxed": 0.6295806295345119
+          },
+          "unique": {
+            "n": 1307,
+            "strict": 0.6368700654846514,
+            "relaxed": 0.6368700654846514
+          },
+          "multi": {
+            "n": 9287,
+            "strict": 0.6063685361037462,
+            "relaxed": 0.628554755432344
+          },
+          "extra": {
+            "n": 8635,
+            "strict": 0.6211735800437215,
+            "relaxed": 0.6450350066684682
+          },
+          "same": {
+            "n": 1959,
+            "strict": 0.5614598809118914,
+            "relaxed": 0.5614598809118914
+          }
+        },
+        "drop_all_qual": {
+          "all": {
+            "n": 10594,
+            "strict": 0.03409589185650039,
+            "relaxed": 0.037460061655452924
+          },
+          "unique": {
+            "n": 1307,
+            "strict": 0.09956188713657832,
+            "relaxed": 0.09956188713657832
+          },
+          "multi": {
+            "n": 9287,
+            "strict": 0.024882576918300554,
+            "relaxed": 0.02872020100036185
+          },
+          "extra": {
+            "n": 8635,
+            "strict": 0.02356669850094245,
+            "relaxed": 0.027694088755731476
+          },
+          "same": {
+            "n": 1959,
+            "strict": 0.08050711422773205,
+            "relaxed": 0.08050711422773205
+          }
+        }
+      }
+    },
+    "swap_1_orig_strict_kaggle": {
+      "arity_3": {
+        "n": 6564,
+        "gran": 0.08226393530792692,
+        "full": 0.07146864563701519,
+        "weighted_gap": 0.006688718274482215,
+        "share_pct": 9.081799401720952
+      },
+      "arity_4": {
+        "n": 3596,
+        "gran": 0.365529386321453,
+        "full": 0.182811028046702,
+        "weighted_gap": 0.06202144764546013,
+        "share_pct": 84.21140239517871
+      },
+      "arity_5plus": {
+        "n": 434,
+        "gran": 0.6067152536225024,
+        "full": 0.48614047382250847,
+        "weighted_gap": 0.004939536948574418,
+        "share_pct": 6.706798203100335
+      }
+    }
+  },
+  "slide47": {
+    "method": "run_part2b_inductive_lg.evaluate_split on MetaNIR test_data_0.pkl, 512 per batch, all role patterns. Full with Global GNN, LocalOnly without. Scores in percent. Rank over the full filtered vocabulary using mid-rank for ties. Group each masked position by target ID membership in train_ents or train_rels after slicing fact[1:16]. Aggregate over uent, urel and uboth. relation means role. The main chart retains the original sampled Kaggle results.",
+    "cpu_replay": {
+      "Full": {
+        "JF-Ext": {
+          "entity": {
+            "count": 1426,
+            "mrr": 17.27,
+            "kaggle_mrr": 17.27
+          },
+          "entity_seen": {
+            "count": 586,
+            "mrr": 28.25
+          },
+          "entity_new": {
+            "count": 840,
+            "mrr": 9.62
+          },
+          "relation": {
+            "count": 776,
+            "mrr": 69.86,
+            "kaggle_mrr": 69.86
+          },
+          "relation_seen": {
+            "count": 540,
+            "mrr": 66.3
+          },
+          "relation_new": {
+            "count": 236,
+            "mrr": 78.01
+          }
+        },
+        "Wiki-Ext": {
+          "entity": {
+            "count": 1816,
+            "mrr": 10.96,
+            "kaggle_mrr": 10.96
+          },
+          "entity_seen": {
+            "count": 502,
+            "mrr": 29.59
+          },
+          "entity_new": {
+            "count": 1314,
+            "mrr": 3.84
+          },
+          "relation": {
+            "count": 930,
+            "mrr": 77.63,
+            "kaggle_mrr": 77.63
+          },
+          "relation_seen": {
+            "count": 819,
+            "mrr": 80.34
+          },
+          "relation_new": {
+            "count": 111,
+            "mrr": 57.58
+          }
+        },
+        "WD-Ext": {
+          "entity": {
+            "count": 1817,
+            "mrr": 19.48,
+            "kaggle_mrr": 19.48
+          },
+          "entity_seen": {
+            "count": 650,
+            "mrr": 34.94
+          },
+          "entity_new": {
+            "count": 1167,
+            "mrr": 10.87
+          },
+          "relation": {
+            "count": 941,
+            "mrr": 39.68,
+            "kaggle_mrr": 39.7
+          },
+          "relation_seen": {
+            "count": 557,
+            "mrr": 54.08
+          },
+          "relation_new": {
+            "count": 384,
+            "mrr": 18.79
+          }
+        }
+      },
+      "LocalOnly": {
+        "JF-Ext": {
+          "entity": {
+            "count": 1426,
+            "mrr": 13.34,
+            "kaggle_mrr": 13.37
+          },
+          "entity_seen": {
+            "count": 586,
+            "mrr": 25.78
+          },
+          "entity_new": {
+            "count": 840,
+            "mrr": 4.66
+          },
+          "relation": {
+            "count": 776,
+            "mrr": 84.86,
+            "kaggle_mrr": 84.86
+          },
+          "relation_seen": {
+            "count": 540,
+            "mrr": 86.31
+          },
+          "relation_new": {
+            "count": 236,
+            "mrr": 81.54
+          }
+        },
+        "Wiki-Ext": {
+          "entity": {
+            "count": 1816,
+            "mrr": 15.01,
+            "kaggle_mrr": 15.06
+          },
+          "entity_seen": {
+            "count": 502,
+            "mrr": 43.85
+          },
+          "entity_new": {
+            "count": 1314,
+            "mrr": 3.98
+          },
+          "relation": {
+            "count": 930,
+            "mrr": 80.86,
+            "kaggle_mrr": 80.86
+          },
+          "relation_seen": {
+            "count": 819,
+            "mrr": 85.32
+          },
+          "relation_new": {
+            "count": 111,
+            "mrr": 47.93
+          }
+        },
+        "WD-Ext": {
+          "entity": {
+            "count": 1817,
+            "mrr": 14.32,
+            "kaggle_mrr": 14.32
+          },
+          "entity_seen": {
+            "count": 650,
+            "mrr": 30.41
+          },
+          "entity_new": {
+            "count": 1167,
+            "mrr": 5.35
+          },
+          "relation": {
+            "count": 941,
+            "mrr": 49.78,
+            "kaggle_mrr": 49.78
+          },
+          "relation_seen": {
+            "count": 557,
+            "mrr": 70.24
+          },
+          "relation_new": {
+            "count": 384,
+            "mrr": 20.1
+          }
+        }
+      }
+    }
+  }
+}
